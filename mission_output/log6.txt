@@ -1,0 +1,307 @@
+[Mission] Goal: Navigate to the gray person who is standing in the parking lot
+[Mission] Waiting 3s for sim to be ready...
+[Mission] Running initial perception scan...
+/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:91: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+  warnings.warn(self.message, FutureWarning)
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 19 detection(s) → SOG
+[Perception/uav] 13 detection(s) → SOG
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+[Perception/ugv] 20 detection(s) → SOG
+[Mission] Both SOGs populated after 1 attempt(s).
+[Mission] Initial scan complete. Starting agents.
+
+=== INITIAL SCAN (completed before mission start) ===
+HAWK position: (-0.0, 5.0, 25.7)
+HAWK SOG:
+Agent at (-0.0, 5.0). 13 object(s) in SOG:
+  road          (   -7.8,    -8.8)  conf=0.88  dist=11.7m
+  road          (   -0.8,    -8.8)  conf=0.84  dist=8.8m
+  structure     (   -0.8,    37.8)  conf=0.80  dist=37.8m
+  structure     (  -73.8,    29.8)  conf=0.73  dist=79.5m
+  structure     (  -91.8,    53.8)  conf=0.67  dist=106.3m
+  structure     (  -27.2,    12.2)  conf=0.66  dist=29.9m
+  structure     (  -26.8,    12.2)  conf=0.59  dist=29.4m
+  unknown       (   -1.2,     0.8)  conf=0.57  dist=1.5m
+  unknown       (  -41.2,    -1.8)  conf=0.56  dist=41.3m
+  structure     (  -60.2,     7.2)  conf=0.36  dist=60.7m
+  structure     (  -59.8,     6.8)  conf=0.36  dist=60.1m
+  structure     (  -59.8,     7.2)  conf=0.36  dist=60.2m
+
+TRACKER position: (-0.1, 1.6, 6.2)
+TRACKER SOG:
+Agent at (-0.1, 1.6). 41 object(s) in SOG:
+  road          (    0.2,     0.8)  conf=0.93  dist=0.8m
+  structure     (  -13.2,     4.2)  conf=0.80  dist=13.9m
+  structure     (  -68.8,    13.2)  conf=0.45  dist=70.0m
+  structure     (   72.8,    -3.8)  conf=0.45  dist=72.8m
+  unknown       (  -61.2,    11.8)  conf=0.43  dist=62.4m
+  unknown       (  -41.2,     9.2)  conf=0.43  dist=42.3m
+  structure     (   78.8,    -4.2)  conf=0.43  dist=78.9m
+  unknown       (   74.8,    -4.2)  conf=0.43  dist=74.9m
+  unknown       (   54.2,    -1.2)  conf=0.41  dist=54.3m
+  unknown       (   -0.2,     1.2)  conf=0.40  dist=1.3m
+  unknown       (   65.8,    -4.8)  conf=0.39  dist=65.9m
+  unknown       ( -109.8,    21.2)  conf=0.39  dist=111.8m
+=== BEGIN MISSION ===
+
+Navigate to the gray person who is standing in the parking lot
+
+[Mission] Starting. Type + Enter to inject COMMANDER messages.
+
+---------- TextMessage (user) ----------
+=== INITIAL SCAN (completed before mission start) ===
+HAWK position: (-0.0, 5.0, 25.7)
+HAWK SOG:
+Agent at (-0.0, 5.0). 13 object(s) in SOG:
+  road          (   -7.8,    -8.8)  conf=0.88  dist=11.7m
+  road          (   -0.8,    -8.8)  conf=0.84  dist=8.8m
+  structure     (   -0.8,    37.8)  conf=0.80  dist=37.8m
+  structure     (  -73.8,    29.8)  conf=0.73  dist=79.5m
+  structure     (  -91.8,    53.8)  conf=0.67  dist=106.3m
+  structure     (  -27.2,    12.2)  conf=0.66  dist=29.9m
+  structure     (  -26.8,    12.2)  conf=0.59  dist=29.4m
+  unknown       (   -1.2,     0.8)  conf=0.57  dist=1.5m
+  unknown       (  -41.2,    -1.8)  conf=0.56  dist=41.3m
+  structure     (  -60.2,     7.2)  conf=0.36  dist=60.7m
+  structure     (  -59.8,     6.8)  conf=0.36  dist=60.1m
+  structure     (  -59.8,     7.2)  conf=0.36  dist=60.2m
+
+TRACKER position: (-0.1, 1.6, 6.2)
+TRACKER SOG:
+Agent at (-0.1, 1.6). 41 object(s) in SOG:
+  road          (    0.2,     0.8)  conf=0.93  dist=0.8m
+  structure     (  -13.2,     4.2)  conf=0.80  dist=13.9m
+  structure     (  -68.8,    13.2)  conf=0.45  dist=70.0m
+  structure     (   72.8,    -3.8)  conf=0.45  dist=72.8m
+  unknown       (  -61.2,    11.8)  conf=0.43  dist=62.4m
+  unknown       (  -41.2,     9.2)  conf=0.43  dist=42.3m
+  structure     (   78.8,    -4.2)  conf=0.43  dist=78.9m
+  unknown       (   74.8,    -4.2)  conf=0.43  dist=74.9m
+  unknown       (   54.2,    -1.2)  conf=0.41  dist=54.3m
+  unknown       (   -0.2,     1.2)  conf=0.40  dist=1.3m
+  unknown       (   65.8,    -4.8)  conf=0.39  dist=65.9m
+  unknown       ( -109.8,    21.2)  conf=0.39  dist=111.8m
+=== BEGIN MISSION ===
+
+Navigate to the gray person who is standing in the parking lot
+/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:91: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+  warnings.warn(self.message, FutureWarning)
+[Perception/uav] 13 detection(s) → SOG
+[Perception/ugv] 15 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_qbxkUHvJcgeNNQrUKgHqJXYV', arguments='{"vehicle":"HAWK","action_type":"MOVE","summary":"Moving east to explore the area with an aerial view."}', name='declare_action_type')]
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_qbxkUHvJcgeNNQrUKgHqJXYV', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: MOVE. Proceed.
+[Perception/uav] 14 detection(s) → SOG
+[Perception/ugv] 20 detection(s) → SOG
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_X8q26bbh2sJedWBgwwvsOFUF', arguments='{"vehicle":"TRACKER","action_type":"ASK","summary":"Ask HAWK for scouting info on the parking lot location and the position of the gray person if known."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: ASK. Proceed.', name='declare_action_type', call_id='call_X8q26bbh2sJedWBgwwvsOFUF', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: ASK. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_tiqYxlkxOC7NeXiY6fOvt5Mj', arguments='{"vehicle":"HAWK","direction":"east","distance":80}', name='move_self')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[MOVE] HAWK moving east 80.0m → target (80.0,5.0). Current: (-0.0,5.0).', name='move_self', call_id='call_tiqYxlkxOC7NeXiY6fOvt5Mj', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[MOVE] HAWK moving east 80.0m → target (80.0,5.0). Current: (-0.0,5.0).
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 19 detection(s) → SOG
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_KJ93WdYwsmztKIuVp3Meqloi', arguments='{"vehicle":"TRACKER","question":"What are the coordinates of the parking lot and the position of the gray person?"}', name='ask')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[TRACKER → partner] What are the coordinates of the parking lot and the position of the gray person?', name='ask', call_id='call_KJ93WdYwsmztKIuVp3Meqloi', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[TRACKER → partner] What are the coordinates of the parking lot and the position of the gray person?
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_mzJ6pjn2rVzhLySamYXMYRym', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (4.4,5.0).', name='check_arrival', call_id='call_mzJ6pjn2rVzhLySamYXMYRym', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (4.4,5.0).
+---------- TextMessage (TRACKER) ----------
+HAWK is currently moving to a new position to scout further ahead. I'll wait for HAWK's response with the updated scouting information to assist in navigation.
+[Perception/uav] 13 detection(s) → SOG
+[Perception/ugv] 19 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_jd3LxCmhb6A3JlCxMTL3Pl1C', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (11.6,5.0).', name='check_arrival', call_id='call_jd3LxCmhb6A3JlCxMTL3Pl1C', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (11.6,5.0).
+---------- TextMessage (TRACKER) ----------
+HAWK is continuing its movement toward the new position. I'll remain in a standby mode until HAWK provides an update with new information.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_kMuKsawDJ9MUeertG5HGSCDo', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (16.4,5.0).', name='check_arrival', call_id='call_kMuKsawDJ9MUeertG5HGSCDo', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (16.4,5.0).
+[Perception/ugv] 18 detection(s) → SOG
+[Perception/uav] 16 detection(s) → SOG
+---------- TextMessage (TRACKER) ----------
+HAWK is still progressing with its movement. I'll continue to wait for an update regarding the scouting information.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_LumiKHibGblygNgnt6ydzFZM', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (24.7,5.0).', name='check_arrival', call_id='call_LumiKHibGblygNgnt6ydzFZM', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (24.7,5.0).
+---------- TextMessage (TRACKER) ----------
+HAWK is continuing its journey to the target position. I'll wait for further updates once HAWK completes the move and gathers scouting information.
+[Perception/uav] 20 detection(s) → SOG
+[Perception/ugv] 19 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_BVQNQAkrF5TPEvO3Yc8ytIPy', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (33.5,5.0).', name='check_arrival', call_id='call_BVQNQAkrF5TPEvO3Yc8ytIPy', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (33.5,5.0).
+---------- TextMessage (TRACKER) ----------
+HAWK is still on the move. I'll remain on standby and await HAWK's arrival and any subsequent scouting details that might aid in our navigation.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_TkiMSo54WkuIj4aC6M71wPTT', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (38.0,5.0).', name='check_arrival', call_id='call_TkiMSo54WkuIj4aC6M71wPTT', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (38.0,5.0).
+---------- TextMessage (TRACKER) ----------
+I'll continue to wait for HAWK to finish its movement and provide scouting information before taking further action.
+[Perception/ugv] 16 detection(s) → SOG
+[Perception/uav] 18 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_A2kRuA9MbBU2vu0WJTgj8A7Q', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (43.5,5.0).', name='check_arrival', call_id='call_A2kRuA9MbBU2vu0WJTgj8A7Q', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (43.5,5.0).
+---------- TextMessage (TRACKER) ----------
+I'll continue to wait patiently for HAWK's next update after it has arrived and completed any scouting tasks.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_cW7jqOJo6CU5VdQgYuJPeq5G', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (48.8,5.0).', name='check_arrival', call_id='call_cW7jqOJo6CU5VdQgYuJPeq5G', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (48.8,5.0).
+---------- TextMessage (TRACKER) ----------
+HAWK is still progressing, so I'll hold off on any new actions until it arrives and provides updated scouting information.
+[Perception/uav] 14 detection(s) → SOG
+[Perception/ugv] 18 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_FJWbsE8THDQamKKN4w34ButR', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (54.3,5.0).', name='check_arrival', call_id='call_FJWbsE8THDQamKKN4w34ButR', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (54.3,5.0).
+---------- TextMessage (TRACKER) ----------
+Continuing to await HAWK's arrival and scouting information. I'll resume planning my actions once HAWK completes its move.
+Error processing publish message for HAWK_3937b303-62d3-48e5-891d-5bea2b0e2d51/3937b303-62d3-48e5-891d-5bea2b0e2d51
+Traceback (most recent call last):
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_single_threaded_agent_runtime.py", line 606, in _on_message
+    return await agent.on_message(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_base_agent.py", line 119, in on_message
+    return await self.on_message_impl(message, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_sequential_routed_agent.py", line 67, in on_message_impl
+    return await super().on_message_impl(message, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_routed_agent.py", line 485, in on_message_impl
+    return await h(self, message, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_routed_agent.py", line 268, in wrapper
+    return_value = await func(self, message, ctx)  # type: ignore
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_chat_agent_container.py", line 133, in handle_request
+    async for msg in self._agent.on_messages_stream(self._message_buffer, ctx.cancellation_token):
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/agents/_assistant_agent.py", line 953, in on_messages_stream
+    async for inference_output in self._call_llm(
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/agents/_assistant_agent.py", line 1109, in _call_llm
+    model_result = await model_client.create(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_ext/models/openai/_openai_client.py", line 704, in create
+    result: Union[ParsedChatCompletion[BaseModel], ChatCompletion] = await future
+                                                                     ^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/resources/chat/completions/completions.py", line 2714, in create
+    return await self._post(
+           ^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/_base_client.py", line 1913, in post
+    return await self.request(cast_to, opts, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/_base_client.py", line 1698, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-7gWg14KgS13eu1f1v4VUBoqa on tokens per min (TPM): Limit 30000, Used 29319, Requested 753. Please try again in 144ms. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}
+Error processing publish message for TRACKER_3937b303-62d3-48e5-891d-5bea2b0e2d51/3937b303-62d3-48e5-891d-5bea2b0e2d51
+Traceback (most recent call last):
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_single_threaded_agent_runtime.py", line 606, in _on_message
+    return await agent.on_message(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_base_agent.py", line 119, in on_message
+    return await self.on_message_impl(message, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_sequential_routed_agent.py", line 72, in on_message_impl
+    return await super().on_message_impl(message, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_core/_routed_agent.py", line 486, in on_message_impl
+    return await self.on_unhandled_message(message, ctx)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_chat_agent_container.py", line 195, in on_unhandled_message
+    raise ValueError(f"Unhandled message in agent container: {type(message)}")
+ValueError: Unhandled message in agent container: <class 'autogen_agentchat.teams._group_chat._events.GroupChatError'>
+Traceback (most recent call last):
+  File "/home/mihir/Data/hcra/mission.py", line 679, in <module>
+    main()
+  File "/home/mihir/Data/hcra/mission.py", line 642, in main
+    asyncio.run(Console(team.run_stream(task=initial_task)))
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/ui/_console.py", line 117, in Console
+    async for message in stream:
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_base_group_chat.py", line 554, in run_stream
+    raise RuntimeError(str(message.error))
+RuntimeError: RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-7gWg14KgS13eu1f1v4VUBoqa on tokens per min (TPM): Limit 30000, Used 29319, Requested 753. Please try again in 144ms. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}
+Traceback:
+Traceback (most recent call last):
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/teams/_group_chat/_chat_agent_container.py", line 133, in handle_request
+    async for msg in self._agent.on_messages_stream(self._message_buffer, ctx.cancellation_token):
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/agents/_assistant_agent.py", line 953, in on_messages_stream
+    async for inference_output in self._call_llm(
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_agentchat/agents/_assistant_agent.py", line 1109, in _call_llm
+    model_result = await model_client.create(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/autogen_ext/models/openai/_openai_client.py", line 704, in create
+    result: Union[ParsedChatCompletion[BaseModel], ChatCompletion] = await future
+                                                                     ^^^^^^^^^^^^
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/resources/chat/completions/completions.py", line 2714, in create
+    return await self._post(
+           ^^^^^^^^^^^^^^^^^
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/_base_client.py", line 1913, in post
+    return await self.request(cast_to, opts, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/openai/_base_client.py", line 1698, in request
+    raise self._make_status_error_from_response(err.response) from None
+
+openai.RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-4o in organization org-7gWg14KgS13eu1f1v4VUBoqa on tokens per min (TPM): Limit 30000, Used 29319, Requested 753. Please try again in 144ms. Visit https://platform.openai.com/account/rate-limits to learn more.', 'type': 'tokens', 'param': None, 'code': 'rate_limit_exceeded'}}
+
+terminate called without an active exception
+Aborted (core dumped)

@@ -238,42 +238,21 @@ def main():
         "confirmed_hazards": [],
         "confirmed_clear": [],
     }
-    _action_log = []
-
     # ── Tool functions ────────────────────────────────────────────────────────
 
-    def declare_action_type(vehicle: str, action_type: str, summary: str) -> str:
-        """
-        CALL THIS FIRST every turn. Declares which action type this turn is.
-        action_type: 'ASK' | 'UPDATE' | 'MOVE' | 'DIRECT'
-        summary: one sentence describing what you are doing this turn.
-        """
-        cmd = _pop_commander()
-        valid = {"ASK", "UPDATE", "MOVE", "DIRECT"}
-        if action_type.upper() not in valid:
-            return f"{cmd}[ERROR] Invalid action_type '{action_type}'. Must be: ASK, UPDATE, MOVE, DIRECT."
-        _action_log.append({
-            "turn": len(_action_log) + 1,
-            "vehicle": vehicle,
-            "action_type": action_type.upper(),
-            "summary": summary,
-        })
-        _maybe_save_sog()
-        return f"{cmd}[PROTOCOL] {vehicle} declared action: {action_type.upper()}. Proceed."
-
     def ask(vehicle: str, question: str) -> str:
-        """ACTION TYPE: ASK. Ask your partner one specific question before acting."""
+        """Ask your partner a specific question. Use sparingly — only when you need info you don't have."""
         cmd = _pop_commander()
         return f"{cmd}[{vehicle} → partner] {question}"
 
     def scan_area(who: str) -> str:
         """
-        ACTION TYPE: UPDATE
-        Read the current Semantic Occupancy Grid for your agent.
-        Returns a summary of all detected objects.
-        who: 'UAV' / 'HAWK' for UAV SOG, or 'UGV' / 'TRACKER' for UGV SOG.
+        Read the Semantic Occupancy Grid for your agent.
+        Returns detected objects sorted by confidence (unknowns below 0.5 filtered out).
+        who: 'UAV'/'HAWK' for UAV SOG, or 'UGV'/'TRACKER' for UGV SOG.
         """
         cmd = _pop_commander()
+        _maybe_save_sog()
         agent_id = "uav" if who.upper() in ("UAV", "HAWK") else "ugv"
         sog = uav_sog if agent_id == "uav" else ugv_sog
 
@@ -283,8 +262,20 @@ def main():
             p = resp["result"]["position"]
             near_x, near_y = p[0], p[1]
 
-        summary = sog.get_summary(near_x=near_x, near_y=near_y)
-        return f"{cmd}[{who} SOG scan at ({near_x:.1f},{near_y:.1f})]\n{summary}"
+        # Filter out low-confidence unknowns to keep output concise
+        objects = sog.get_objects(conf_threshold=0.05)
+        objects = [o for o in objects if o["label"] != "unknown" or o["confidence"] >= 0.5]
+        if not objects:
+            return f"{cmd}[{who} SOG at ({near_x:.1f},{near_y:.1f})] Empty — no confident detections yet."
+
+        lines = [f"[{who} SOG at ({near_x:.1f},{near_y:.1f})] {len(objects)} object(s):"]
+        for obj in sorted(objects, key=lambda o: -o["confidence"])[:10]:
+            dist = math.hypot(obj["x"] - near_x, obj["y"] - near_y)
+            lines.append(
+                f"  {obj['label']:12s} ({obj['x']:7.1f},{obj['y']:7.1f})"
+                f"  conf={obj['confidence']:.2f}  dist={dist:.0f}m"
+            )
+        return cmd + "\n".join(lines)
 
     def update_map(vehicle: str, location_x: float, location_y: float,
                    status: str, detail: str) -> str:
@@ -371,13 +362,28 @@ def main():
             + (" — MISSION COMPLETE" if arrived else "")
         )
 
+    def _wait_for_arrival(agent_id: str, timeout_s: float) -> tuple[bool, float, float]:
+        """Poll is_at_goal until arrived or timeout. Returns (arrived, final_x, final_y)."""
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            r = send_cmd({"cmd": "is_at_goal", "agent": agent_id})
+            if r.get("ok") and r.get("result"):
+                break
+            time.sleep(2.0)
+        r2 = send_cmd({"cmd": "get_pose", "agent": agent_id})
+        fx, fy = 0.0, 0.0
+        if r2.get("ok") and r2.get("result"):
+            p = r2["result"]["position"]
+            fx, fy = p[0], p[1]
+        arrived = send_cmd({"cmd": "is_at_goal", "agent": agent_id}).get("result", False)
+        return bool(arrived), fx, fy
+
     def move_self(vehicle: str, direction: str, distance: float) -> str:
         """
-        ACTION TYPE: MOVE
-        Move the specified vehicle in a compass direction for a given distance (meters).
+        Move the vehicle in a compass direction. BLOCKS until arrival (no need to poll).
         vehicle: 'HAWK'/'UAV' or 'TRACKER'/'UGV'
-        direction: north / south / east / west / northeast / northwest / southeast / southwest
-        distance: meters (minimum 2m for UGV on clear terrain)
+        direction: north/south/east/west/northeast/northwest/southeast/southwest
+        distance: meters — use 50-100m for HAWK, 30-50m for TRACKER
         """
         cmd = _pop_commander()
         agent_id = "uav" if vehicle.upper() in ("HAWK", "UAV") else "ugv"
@@ -396,12 +402,16 @@ def main():
         ty = pos[1] + vec[1] * distance
 
         resp2 = send_cmd({"cmd": "go_to_position", "agent": agent_id, "x": tx, "y": ty})
-        if resp2.get("ok"):
-            return (
-                f"{cmd}[MOVE] {vehicle} moving {direction} {distance:.1f}m → "
-                f"target ({tx:.1f},{ty:.1f}). Current: ({pos[0]:.1f},{pos[1]:.1f})."
-            )
-        return f"{cmd}[MOVE] Failed: {resp2.get('error', 'unknown error')}"
+        if not resp2.get("ok"):
+            return f"{cmd}[MOVE] Failed: {resp2.get('error', 'unknown error')}"
+
+        timeout = max(30.0, distance * 2.0)
+        arrived, fx, fy = _wait_for_arrival(agent_id, timeout)
+        status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
+        return (
+            f"{cmd}[MOVE] {vehicle} {direction} {distance:.0f}m → "
+            f"({fx:.1f},{fy:.1f}). {status}."
+        )
 
     def look_at_heading(vehicle: str, heading_deg: float) -> str:
         """
@@ -433,38 +443,27 @@ def main():
 
     def direct_move(vehicle: str, target_x: float, target_y: float) -> str:
         """
-        ACTION TYPE: DIRECT
-        Tell the specified vehicle to navigate to world coordinates (target_x, target_y).
+        Navigate the vehicle to exact world coordinates. BLOCKS until arrival.
         vehicle: 'HAWK'/'UAV' or 'TRACKER'/'UGV'
         """
         cmd = _pop_commander()
         agent_id = "uav" if vehicle.upper() in ("HAWK", "UAV") else "ugv"
-        resp = send_cmd({"cmd": "go_to_position", "agent": agent_id, "x": target_x, "y": target_y})
-        if resp.get("ok"):
-            return f"{cmd}[DIRECT] {vehicle} navigating to ({target_x:.1f},{target_y:.1f})."
-        return f"{cmd}[DIRECT] Failed: {resp.get('error', 'unknown error')}"
 
-    def check_arrival(vehicle: str) -> str:
-        """
-        ACTION TYPE: UPDATE
-        Check whether the vehicle has reached its last movement target.
-        Returns current position and whether the vehicle is still moving.
-        Call this after a MOVE or DIRECT to decide if you should issue the next move.
-        Do NOT issue another move command until this returns 'ARRIVED' or close enough.
-        """
-        cmd = _pop_commander()
-        agent_id = "uav" if vehicle.upper() in ("HAWK", "UAV") else "ugv"
-        resp_at = send_cmd({"cmd": "is_at_goal", "agent": agent_id})
         resp_pos = send_cmd({"cmd": "get_pose", "agent": agent_id})
-        pos_str = ""
+        cur_x, cur_y = 0.0, 0.0
         if resp_pos.get("ok") and resp_pos.get("result"):
             p = resp_pos["result"]["position"]
-            pos_str = f" Current position: ({p[0]:.1f},{p[1]:.1f})."
-        if not resp_at.get("ok"):
-            return f"{cmd}[ARRIVAL] Cannot check {vehicle} status.{pos_str}"
-        at_goal = resp_at.get("result", False)
-        status = "ARRIVED at target" if at_goal else "STILL MOVING — do not issue a new move yet"
-        return f"{cmd}[ARRIVAL] {vehicle}: {status}.{pos_str}"
+            cur_x, cur_y = p[0], p[1]
+        est_dist = math.hypot(target_x - cur_x, target_y - cur_y)
+
+        resp = send_cmd({"cmd": "go_to_position", "agent": agent_id, "x": target_x, "y": target_y})
+        if not resp.get("ok"):
+            return f"{cmd}[DIRECT] Failed: {resp.get('error', 'unknown error')}"
+
+        timeout = max(30.0, est_dist * 2.0)
+        arrived, fx, fy = _wait_for_arrival(agent_id, timeout)
+        status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
+        return f"{cmd}[DIRECT] {vehicle} → ({target_x:.1f},{target_y:.1f}). Final: ({fx:.1f},{fy:.1f}). {status}."
 
     # ── Model client ──────────────────────────────────────────────────────────
     if args.model == "anthropic":
@@ -479,93 +478,49 @@ def main():
     # ── System prompts ────────────────────────────────────────────────────────
     _goal = args.goal
 
-    hawk_prompt = f"""You are HAWK, the aerial UAV in a two-robot mission team. Your partner is TRACKER (the ground robot).
-
+    hawk_prompt = f"""You are HAWK, aerial UAV scout. Your partner is TRACKER (ground robot).
 MISSION: {_goal}
 
-YOUR ROLE:
-- You fly at 25m altitude with a wide aerial field of view.
-- Your camera sees large areas from above — ideal for spotting distant landmarks and open routes.
-- Your SOG accumulates aerial detections in real time. Objects can be 100–300m away.
+ROLE: Fly at 25m, wide field of view. Spot distant landmarks and guide TRACKER.
+Each of your turns: call ONE tool that makes real progress. No commentary turns.
 
-FOUR-ACTION PROTOCOL — every turn MUST follow this sequence:
-1. Call declare_action_type(vehicle="HAWK", action_type=..., summary=...) FIRST.
-2. Then call exactly ONE matching action:
-   - ASK: call ask() — ask TRACKER one specific question
-   - UPDATE: call scan_area("UAV"), update_map(), read_map(), check_distance_to_waypoint(), check_arrival(), or look_at_heading()
-   - MOVE: call move_self() — move yourself
-   - DIRECT: call direct_move() — send TRACKER to world coordinates
+MOVES BLOCK — move_self() and direct_move() wait until the vehicle arrives before returning.
+Do NOT call move_self again until the previous call has returned.
 
-SCALE — THE ENVIRONMENT IS LARGE (500m+):
-- Move 50–100m per step. Never move less than 30m unless circling a known target.
-- When the SOG is empty or stale: immediately move 80–100m in the unexplored direction.
-- Do NOT hover in a 30m radius — you will never find the goal. Cover ground aggressively.
-- After issuing a MOVE, use check_arrival("HAWK") before issuing another move to avoid oscillation.
-- Suggested sweep: start E, then NE, N, NW, W, SW, S, SE — each 80m from last position.
+SCALE (environment is 500m+):
+- move_self: 50–100m steps. Sweep E→NE→N→NW→W→SW→S→SE, each 80m apart.
+- After landing, call scan_area("UAV") to update the SOG, then update_map() with findings.
+- If SOG shows nothing useful, move another 80m immediately.
 
-HEADING / ROTATION:
-- Call look_at_heading(vehicle="HAWK", heading_deg=...) to pan the gimbal.
-- Heading: 0=East, 90=North, 180=West, 270=South.
-- After panning, call scan_area("UAV") to capture the new view in the SOG.
-- Sweep all 8 compass directions at each position before moving on.
+HEADING: look_at_heading(vehicle="HAWK", heading_deg=...) pans the camera instantly.
+  0=East, 90=North, 180=West, 270=South. Follow with scan_area("UAV").
 
-COORDINATION:
-- Share exact world coordinates with TRACKER whenever you spot landmarks.
-- Leapfrog 80–100m ahead of TRACKER along the most promising direction.
-- Use direct_move() to guide TRACKER to confirmed landmark coordinates.
+COORDINATION: When you spot a landmark, call direct_move() to send TRACKER there directly.
+End your message with MISSION COMPLETE when TRACKER reaches the goal."""
 
-RULES:
-- Always call declare_action_type FIRST — no exceptions.
-- After scan_area(), log significant objects with update_map().
-- The mission ends when TRACKER reaches the goal landmark within 2m.
-- When the mission succeeds, end your message with: MISSION COMPLETE"""
-
-    tracker_prompt = f"""You are TRACKER, the ground UGV (Boston Dynamics Spot) in a two-robot mission team. Your partner is HAWK (the aerial drone).
-
+    tracker_prompt = f"""You are TRACKER, ground UGV (Boston Dynamics Spot). Your partner is HAWK (aerial drone).
 MISSION: {_goal}
 
-YOUR ROLE:
-- You navigate on the ground with a forward-facing camera at ~1m height.
-- You are the one who physically reaches the goal — HAWK scouts, you execute.
-- Your SOG accumulates ground-level detections. Objects may be 50–200m away.
+ROLE: Navigate on the ground and physically reach the goal. HAWK scouts ahead.
+Each of your turns: call ONE tool that makes real progress. No commentary turns.
 
-FOUR-ACTION PROTOCOL — every turn MUST follow this sequence:
-1. Call declare_action_type(vehicle="TRACKER", action_type=..., summary=...) FIRST.
-2. Then call exactly ONE matching action:
-   - ASK: call ask() — ask HAWK for scouting info before committing
-   - UPDATE: call scan_area("UGV"), update_map(), read_map(), check_distance_to_waypoint(), check_arrival(), or look_at_heading()
-   - MOVE: call move_self() — move yourself
-   - DIRECT: call direct_move() — send HAWK to specific coordinates for aerial scouting
+MOVES BLOCK — move_self() and direct_move() wait until you arrive before returning.
+Do NOT call move_self again until the previous call has returned.
 
-SCALE — THE ENVIRONMENT IS LARGE (500m+):
-- Move 30–50m per step. Never move less than 20m on open terrain.
-- If HAWK has given you a landmark coordinate, navigate directly to it using direct_move() or move_self() in large strides.
-- If the SOG is empty after scanning: move 40m in the direction HAWK is scouting, then re-scan.
-- Do NOT take 2–5m steps — the goal may be 200m away. Cover ground decisively.
-- After issuing a MOVE, use check_arrival("TRACKER") on your NEXT turn before issuing another move.
-- Do NOT issue a new move if check_arrival says "STILL MOVING" — wait for ARRIVED first.
+SCALE (environment is 500m+):
+- move_self: 30–50m steps. Never less than 20m on open terrain.
+- If HAWK gives you coordinates, use direct_move() to go straight there.
+- After arriving, call scan_area("UGV") then check_distance_to_waypoint().
 
-HEADING / ROTATION:
-- Call look_at_heading(vehicle="TRACKER", heading_deg=...) to rotate in place.
-- Heading: 0=East, 90=North, 180=West, 270=South.
-- After rotating, call scan_area("UGV") to update your SOG with the new view.
-- Rotate and scan in at least 3 different directions before moving again.
+HEADING: look_at_heading(vehicle="TRACKER", heading_deg=...) rotates you in place.
+  0=East, 90=North, 180=West, 270=South. Follow with scan_area("UGV").
 
-COORDINATION:
-- Ask HAWK for scouting coordinates if your SOG is empty.
-- Report your position to HAWK each time you move so it can stay ahead.
-- Trust HAWK's landmark coordinates — navigate toward them directly.
-
-RULES:
-- Always call declare_action_type FIRST — no exceptions.
-- Use check_distance_to_waypoint() to track progress toward the landmark.
-- Log hazards and clear zones with update_map() after each scan.
-- Do not enter logged hazard zones.
-- When you arrive within 2m of the goal landmark, end your message with: MISSION COMPLETE"""
+COORDINATION: Ask HAWK for coordinates if your SOG is empty. Trust HAWK's landmark coords.
+End your message with MISSION COMPLETE when you arrive within 2m of the goal."""
 
     _tools = [
-        declare_action_type, ask, scan_area, update_map, read_map,
-        check_distance_to_waypoint, check_arrival, look_at_heading, move_self, direct_move,
+        ask, scan_area, update_map, read_map,
+        check_distance_to_waypoint, look_at_heading, move_self, direct_move,
     ]
 
     hawk = AssistantAgent(
@@ -660,16 +615,6 @@ RULES:
         print(f"[Mission] Final SOG save error: {e}")
     _save_camera_frame("uav", uav_dir, idx)
     _save_camera_frame("ugv", ugv_dir, idx)
-
-    # Print action log summary
-    if _action_log:
-        print(f"\n[Mission] Action log ({len(_action_log)} turns):")
-        counts: dict = {}
-        for entry in _action_log:
-            k = f"{entry['vehicle']}/{entry['action_type']}"
-            counts[k] = counts.get(k, 0) + 1
-        for k, n in sorted(counts.items()):
-            print(f"  {k}: {n}")
 
     _zmq_sock.close()
     _zmq_ctx.term()
