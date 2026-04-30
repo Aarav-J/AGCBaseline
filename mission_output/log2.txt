@@ -1,0 +1,197 @@
+[Mission] Goal: Navigate to the 2 blue garbage bins that are adjacent to each other in the street
+[Mission] Waiting 3s for sim to be ready...
+[Mission] Starting. Type + Enter to inject COMMANDER messages.
+
+---------- TextMessage (user) ----------
+Navigate to the 2 blue garbage bins that are adjacent to each other in the street
+/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:91: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+  warnings.warn(self.message, FutureWarning)
+[Perception/uav] 15 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_W7FbbymikBL0oCZuXBLa6rQK', arguments='{"vehicle":"HAWK","action_type":"UPDATE","summary":"Rotating camera to scan north direction for any signs of the blue garbage bins."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_W7FbbymikBL0oCZuXBLa6rQK', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: UPDATE. Proceed.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_8CCjEPgeIPrugN5qjC5UGtaX', arguments='{"vehicle":"TRACKER","action_type":"UPDATE","summary":"Checking initial area for detection of blue garbage bins."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_8CCjEPgeIPrugN5qjC5UGtaX', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[Perception/uav] 17 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_RgYUfjxXp6owGrNpwUoGwbBD', arguments='{"vehicle": "HAWK", "heading_deg": 90}', name='look_at_heading'), FunctionCall(id='call_ixP1kycS6sctv0IHTSdE1cIO', arguments='{"who": "UAV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ROTATE] HAWK turning to face 90° (N). Gimbal panned instantly.', name='look_at_heading', call_id='call_RgYUfjxXp6owGrNpwUoGwbBD', is_error=False), FunctionExecutionResult(content='[UAV SOG scan at (-0.0,5.0)]\nAgent at (0.0, 5.0). 18 object(s) in SOG:\n  road          (   -7.2,    -9.2)  conf=0.87  dist=16.0m\n  road          (    0.2,    -9.2)  conf=0.74  dist=14.3m\n  structure     (    6.2,    32.2)  conf=0.64  dist=28.0m\n  structure     (  -86.8,    48.2)  conf=0.53  dist=96.9m\n  unknown       (  -25.2,     9.2)  conf=0.48  dist=25.6m\n  unknown       (  -24.8,     9.2)  conf=0.47  dist=25.1m\n  unknown       (  -71.8,    25.2)  conf=0.38  dist=74.6m\n  unknown       (  -43.8,    21.8)  conf=0.36  dist=46.8m\n  structure     (  -58.8,     4.8)  conf=0.36  dist=58.8m\n  structure     (  -59.2,     4.8)  conf=0.36  dist=59.3m\n  structure     (  -71.8,    24.8)  conf=0.33  dist=74.4m\n  structure     ( -182.2,    58.8)  conf=0.29  dist=190.0m', name='scan_area', call_id='call_ixP1kycS6sctv0IHTSdE1cIO', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ROTATE] HAWK turning to face 90° (N). Gimbal panned instantly.
+[UAV SOG scan at (-0.0,5.0)]
+Agent at (0.0, 5.0). 18 object(s) in SOG:
+  road          (   -7.2,    -9.2)  conf=0.87  dist=16.0m
+  road          (    0.2,    -9.2)  conf=0.74  dist=14.3m
+  structure     (    6.2,    32.2)  conf=0.64  dist=28.0m
+  structure     (  -86.8,    48.2)  conf=0.53  dist=96.9m
+  unknown       (  -25.2,     9.2)  conf=0.48  dist=25.6m
+  unknown       (  -24.8,     9.2)  conf=0.47  dist=25.1m
+  unknown       (  -71.8,    25.2)  conf=0.38  dist=74.6m
+  unknown       (  -43.8,    21.8)  conf=0.36  dist=46.8m
+  structure     (  -58.8,     4.8)  conf=0.36  dist=58.8m
+  structure     (  -59.2,     4.8)  conf=0.36  dist=59.3m
+  structure     (  -71.8,    24.8)  conf=0.33  dist=74.4m
+  structure     ( -182.2,    58.8)  conf=0.29  dist=190.0m
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_IehJkRgK5kyC4QaUFhRamEwS', arguments='{"who":"UGV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[UGV SOG scan at (-0.1,1.6)]\nSOG is empty — no objects detected yet.', name='scan_area', call_id='call_IehJkRgK5kyC4QaUFhRamEwS', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[UGV SOG scan at (-0.1,1.6)]
+SOG is empty — no objects detected yet.
+---------- TextMessage (HAWK) ----------
+I scanned the aerial view to the north but didn't detect the blue garbage bins. There are a few structures and roads in the view, but nothing matching our target yet.
+
+I'll continue scanning in other directions to locate the bins.
+
+Moving on to the next action.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_ERJZUm4pe7wExwJQ19voF3bH', arguments='{"vehicle": "TRACKER", "heading_deg": 90}', name='look_at_heading'), FunctionCall(id='call_sgBGtHvplaPn2eCj8kVuqmDQ', arguments='{"vehicle": "TRACKER", "heading_deg": 180}', name='look_at_heading')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[ROTATE] TRACKER turning to face 90° (N). UGV rotating in place — wait ~2s before scanning.', name='look_at_heading', call_id='call_ERJZUm4pe7wExwJQ19voF3bH', is_error=False), FunctionExecutionResult(content='[ROTATE] TRACKER turning to face 180° (W). UGV rotating in place — wait ~2s before scanning.', name='look_at_heading', call_id='call_sgBGtHvplaPn2eCj8kVuqmDQ', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[ROTATE] TRACKER turning to face 90° (N). UGV rotating in place — wait ~2s before scanning.
+[ROTATE] TRACKER turning to face 180° (W). UGV rotating in place — wait ~2s before scanning.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_ogpd7yOMRdvbdi3TliNp79nq', arguments='{"vehicle":"HAWK","action_type":"UPDATE","summary":"Rotating camera to scan east direction for further details."}', name='declare_action_type')]
+/home/mihir/Data/hcra/perception/../condensed-spatial-map-across-frames/sogv3.py:211: UserWarning: Starting a Matplotlib GUI outside of the main thread will likely fail.
+  plt.figure(figsize=(12, 10))
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_ogpd7yOMRdvbdi3TliNp79nq', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: UPDATE. Proceed.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_opYxXS6qcWAo789EZFz9eUWa', arguments='{"vehicle":"TRACKER","action_type":"UPDATE","summary":"Scanning north and west for ground-level detections of blue garbage bins."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_opYxXS6qcWAo789EZFz9eUWa', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_NG8PCdH1egrmEbLUnvBodUhx', arguments='{"vehicle": "HAWK", "heading_deg": 0}', name='look_at_heading'), FunctionCall(id='call_jYXDhGsacgKOynUMq9wNqTOv', arguments='{"who": "UAV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ROTATE] HAWK turning to face 0° (E). Gimbal panned instantly.', name='look_at_heading', call_id='call_NG8PCdH1egrmEbLUnvBodUhx', is_error=False), FunctionExecutionResult(content='[UAV SOG scan at (-0.0,5.0)]\nAgent at (0.0, 5.0). 18 object(s) in SOG:\n  road          (   -7.2,    -9.2)  conf=0.87  dist=16.0m\n  road          (    0.2,    -9.2)  conf=0.74  dist=14.3m\n  structure     (    6.2,    32.2)  conf=0.64  dist=28.0m\n  structure     (  -86.8,    48.2)  conf=0.53  dist=96.9m\n  unknown       (  -25.2,     9.2)  conf=0.48  dist=25.6m\n  unknown       (  -24.8,     9.2)  conf=0.47  dist=25.1m\n  unknown       (  -71.8,    25.2)  conf=0.38  dist=74.6m\n  unknown       (  -43.8,    21.8)  conf=0.36  dist=46.8m\n  structure     (  -58.8,     4.8)  conf=0.36  dist=58.8m\n  structure     (  -59.2,     4.8)  conf=0.36  dist=59.3m\n  structure     (  -71.8,    24.8)  conf=0.33  dist=74.4m\n  structure     ( -182.2,    58.8)  conf=0.29  dist=190.0m', name='scan_area', call_id='call_jYXDhGsacgKOynUMq9wNqTOv', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ROTATE] HAWK turning to face 0° (E). Gimbal panned instantly.
+[UAV SOG scan at (-0.0,5.0)]
+Agent at (0.0, 5.0). 18 object(s) in SOG:
+  road          (   -7.2,    -9.2)  conf=0.87  dist=16.0m
+  road          (    0.2,    -9.2)  conf=0.74  dist=14.3m
+  structure     (    6.2,    32.2)  conf=0.64  dist=28.0m
+  structure     (  -86.8,    48.2)  conf=0.53  dist=96.9m
+  unknown       (  -25.2,     9.2)  conf=0.48  dist=25.6m
+  unknown       (  -24.8,     9.2)  conf=0.47  dist=25.1m
+  unknown       (  -71.8,    25.2)  conf=0.38  dist=74.6m
+  unknown       (  -43.8,    21.8)  conf=0.36  dist=46.8m
+  structure     (  -58.8,     4.8)  conf=0.36  dist=58.8m
+  structure     (  -59.2,     4.8)  conf=0.36  dist=59.3m
+  structure     (  -71.8,    24.8)  conf=0.33  dist=74.4m
+  structure     ( -182.2,    58.8)  conf=0.29  dist=190.0m
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_Iiy7Rwbj0fimXmmivfhrGh8c', arguments='{"who": "UGV"}', name='scan_area'), FunctionCall(id='call_mveXMZJcbVK2pcyTRZBljoBK', arguments='{"who": "UGV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[UGV SOG scan at (-0.1,1.6)]\nSOG is empty — no objects detected yet.', name='scan_area', call_id='call_Iiy7Rwbj0fimXmmivfhrGh8c', is_error=False), FunctionExecutionResult(content='[UGV SOG scan at (-0.1,1.6)]\nSOG is empty — no objects detected yet.', name='scan_area', call_id='call_mveXMZJcbVK2pcyTRZBljoBK', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[UGV SOG scan at (-0.1,1.6)]
+SOG is empty — no objects detected yet.
+[UGV SOG scan at (-0.1,1.6)]
+SOG is empty — no objects detected yet.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_IvUuaQ1RPMzI943MMAPzAptB', arguments='{"vehicle":"HAWK","location_x":6.2,"location_y":32.2,"status":"CLEAR","detail":"Detected a structure at (6.2,32.2)"}', name='update_map')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[MAP] CLEAR logged at (6.2,32.2): Detected a structure at (6.2,32.2). Hazards: 0, Clear: 1.', name='update_map', call_id='call_IvUuaQ1RPMzI943MMAPzAptB', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[MAP] CLEAR logged at (6.2,32.2): Detected a structure at (6.2,32.2). Hazards: 0, Clear: 1.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_xphXWfZLxKvJbOsacLILyL3A', arguments='{"vehicle":"TRACKER","action_type":"MOVE","summary":"Moving east to explore previously scanned and clear areas for blue garbage bins."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_xphXWfZLxKvJbOsacLILyL3A', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: MOVE. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_Co5ZXFcRCqze8t5n0OKIBwrC', arguments='{"vehicle":"HAWK","action_type":"MOVE","summary":"Moving towards east to get a better visual of the area."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_Co5ZXFcRCqze8t5n0OKIBwrC', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: MOVE. Proceed.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_bS7o6pDs7LUsLZz9cryNpsxG', arguments='{"vehicle":"TRACKER","direction":"east","distance":2}', name='move_self')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[MOVE] TRACKER moving east 2.0m → target (1.8,1.6). Current: (-0.2,1.6).', name='move_self', call_id='call_bS7o6pDs7LUsLZz9cryNpsxG', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[MOVE] TRACKER moving east 2.0m → target (1.8,1.6). Current: (-0.2,1.6).
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_P3aUa7EqzbGD3PQZZnpbjBDn', arguments='{"vehicle":"HAWK","direction":"east","distance":15}', name='move_self')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[MOVE] HAWK moving east 15.0m → target (15.0,5.0). Current: (-0.0,5.0).', name='move_self', call_id='call_P3aUa7EqzbGD3PQZZnpbjBDn', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[MOVE] HAWK moving east 15.0m → target (15.0,5.0). Current: (-0.0,5.0).
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_56ShPXjqMlAPQEMXWaqAk5GZ', arguments='{"vehicle":"TRACKER","action_type":"UPDATE","summary":"Scanning current area for any new objects or details that may aid mission progress."}', name='declare_action_type')]
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_56ShPXjqMlAPQEMXWaqAk5GZ', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_MAA5FSUKuUP3sRaO1Ce4ilRI', arguments='{"vehicle": "HAWK", "action_type": "UPDATE", "summary": "Scanning area to update the map with new visual data."}', name='declare_action_type'), FunctionCall(id='call_SpX0CxtTa1JZdWHyN15ZIfDg', arguments='{"who": "UAV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_MAA5FSUKuUP3sRaO1Ce4ilRI', is_error=False), FunctionExecutionResult(content='[UAV SOG scan at (2.8,5.0)]\nAgent at (0.0, 5.0). 18 object(s) in SOG:\n  road          (   -7.2,    -9.2)  conf=0.87  dist=17.4m\n  road          (    0.2,    -9.2)  conf=0.74  dist=14.5m\n  structure     (    6.2,    32.2)  conf=0.64  dist=27.5m\n  structure     (  -86.8,    48.2)  conf=0.53  dist=99.4m\n  unknown       (  -25.2,     9.2)  conf=0.48  dist=28.3m\n  unknown       (  -24.8,     9.2)  conf=0.47  dist=27.8m\n  unknown       (  -71.8,    25.2)  conf=0.38  dist=77.2m\n  unknown       (  -43.8,    21.8)  conf=0.36  dist=49.4m\n  structure     (  -58.8,     4.8)  conf=0.36  dist=61.5m\n  structure     (  -59.2,     4.8)  conf=0.36  dist=62.0m\n  structure     (  -71.8,    24.8)  conf=0.33  dist=77.1m\n  structure     ( -182.2,    58.8)  conf=0.29  dist=192.7m', name='scan_area', call_id='call_SpX0CxtTa1JZdWHyN15ZIfDg', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: UPDATE. Proceed.
+[UAV SOG scan at (2.8,5.0)]
+Agent at (0.0, 5.0). 18 object(s) in SOG:
+  road          (   -7.2,    -9.2)  conf=0.87  dist=17.4m
+  road          (    0.2,    -9.2)  conf=0.74  dist=14.5m
+  structure     (    6.2,    32.2)  conf=0.64  dist=27.5m
+  structure     (  -86.8,    48.2)  conf=0.53  dist=99.4m
+  unknown       (  -25.2,     9.2)  conf=0.48  dist=28.3m
+  unknown       (  -24.8,     9.2)  conf=0.47  dist=27.8m
+  unknown       (  -71.8,    25.2)  conf=0.38  dist=77.2m
+  unknown       (  -43.8,    21.8)  conf=0.36  dist=49.4m
+  structure     (  -58.8,     4.8)  conf=0.36  dist=61.5m
+  structure     (  -59.2,     4.8)  conf=0.36  dist=62.0m
+  structure     (  -71.8,    24.8)  conf=0.33  dist=77.1m
+  structure     ( -182.2,    58.8)  conf=0.29  dist=192.7m
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_VXGLJhMok2srrGHSIR964Hl5', arguments='{"who":"UGV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[UGV SOG scan at (-1.4,1.4)]\nSOG is empty — no objects detected yet.', name='scan_area', call_id='call_VXGLJhMok2srrGHSIR964Hl5', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[UGV SOG scan at (-1.4,1.4)]
+SOG is empty — no objects detected yet.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_swMRPhlzUYWCCFw1PA38zW8i', arguments='{"vehicle":"HAWK","location_x":6.2,"location_y":32.2,"status":"CLEAR","detail":"Empty area with road and some distant structures but no garbage bins in sight."}', name='update_map')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[MAP] Skipped — similar CLEAR already logged near (6.2,32.2). Hazards: 0, Clear: 1.', name='update_map', call_id='call_swMRPhlzUYWCCFw1PA38zW8i', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[MAP] Skipped — similar CLEAR already logged near (6.2,32.2). Hazards: 0, Clear: 1.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_ERtbiFO3Uotcu6GtSXxwmvTU', arguments='{"vehicle": "TRACKER", "location_x": 1.8, "location_y": 1.6, "status": "CLEAR", "detail": "Area clear, no objects detected."}', name='update_map'), FunctionCall(id='call_KlO4OzEUYS80CPPOiWJNcpLW', arguments='{"vehicle": "TRACKER", "action_type": "MOVE", "summary": "No new objects nearby, proceeding east 2 meters."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[MAP] CLEAR logged at (1.8,1.6): Area clear, no objects detected.. Hazards: 0, Clear: 2.', name='update_map', call_id='call_ERtbiFO3Uotcu6GtSXxwmvTU', is_error=False), FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_KlO4OzEUYS80CPPOiWJNcpLW', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[MAP] CLEAR logged at (1.8,1.6): Area clear, no objects detected.. Hazards: 0, Clear: 2.
+[PROTOCOL] TRACKER declared action: MOVE. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_Knv2O4lEGEjnhZb2ARtsZTzt', arguments='{"vehicle": "HAWK", "action_type": "MOVE", "summary": "Continuing to scout eastward to cover more ground."}', name='declare_action_type'), FunctionCall(id='call_2AVt16FRPuA2R4JDtP7tdEdu', arguments='{"vehicle": "HAWK", "direction": "east", "distance": 15}', name='move_self')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_Knv2O4lEGEjnhZb2ARtsZTzt', is_error=False), FunctionExecutionResult(content='[MOVE] HAWK moving east 15.0m → target (26.5,5.0). Current: (11.5,5.0).', name='move_self', call_id='call_2AVt16FRPuA2R4JDtP7tdEdu', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: MOVE. Proceed.
+[MOVE] HAWK moving east 15.0m → target (26.5,5.0). Current: (11.5,5.0).
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_VRWNOJ3WZukGmozxTHt6yEdj', arguments='{"vehicle":"TRACKER","direction":"east","distance":2}', name='move_self')]
+Exception ignored in: <function Variable.__del__ at 0xe76cd0263f60>
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/tkinter/__init__.py", line 410, in __del__
+    if self._tk.getboolean(self._tk.call("info", "exists", self._name)):
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

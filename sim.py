@@ -22,6 +22,7 @@ Demo sequence (overridable via --no-demo):
 """
 
 import argparse
+import random
 import sys
 
 # ── Args must all be declared before parse_known_args ────────────────────────
@@ -29,7 +30,8 @@ parser = argparse.ArgumentParser(description="HCRA dual-robot simulation")
 parser.add_argument("--headless", action="store_true", help="Run headless (no window)")
 parser.add_argument("--no-demo", action="store_true", help="Skip built-in demo sequence")
 parser.add_argument("--no-viewer", action="store_true", help="Disable live camera viewer")
-parser.add_argument("--lidar", action="store_true", help="Enable depth cameras on both robots")
+parser.add_argument("--lidar", action="store_true", help="Enable rotating LiDAR on both robots")
+parser.add_argument("--depth", action="store_true", help="Enable depth camera on both robots")
 parser.add_argument("--test", action="store_true", help="Run for N steps then exit")
 parser.add_argument("--test-steps", type=int, default=500)
 args, _ = parser.parse_known_args()
@@ -44,6 +46,7 @@ import carb
 from isaacsim.core.api import World
 from isaacsim.core.utils.prims import define_prim
 from isaacsim.storage.native import get_assets_root_path
+from pxr import Gf, UsdGeom
 
 # Add hcra to path so local imports work
 sys.path.insert(0, "/home/mihir/Data/hcra")
@@ -67,6 +70,19 @@ env_prim.GetReferences().AddReference(
     assets_root_path + "/Isaac/Environments/Outdoor/Rivermark/rivermark.usd"
 )
 
+# ── Spawn person at a random location within a 50×50 m square ─────────────────
+# Square is offset from the robot spawn so the person is a meaningful search target.
+_person_x = random.uniform(10.0, 60.0)
+_person_y = random.uniform(-25.0, 25.0)
+person_prim = define_prim("/World/Person", "Xform")
+person_prim.GetReferences().AddReference(
+    assets_root_path + "/People/Characters/biped_demo/biped_demo_meters.usd"
+)
+UsdGeom.XformCommonAPI(person_prim).SetTranslate(Gf.Vec3d(_person_x, _person_y, 0.0))
+print(f"[HCRA] Person spawned at ({_person_x:.1f}, {_person_y:.1f})")
+print(f"[HCRA] Mission hint: 'Find the person at approximately ({_person_x:.1f}, {_person_y:.1f})'")
+# ──────────────────────────────────────────────────────────────────────────────
+
 # ── Robots (constructed before world.reset; NOT initialized yet) ──────────────
 # Initialization (physics articulation + camera OmniGraph) must happen exactly
 # once, inside the first physics callback, after physics has started running.
@@ -76,7 +92,8 @@ ugv = UGV(
     position=np.array([0.0, 2.0, 6.75]),
     camera_resolution=(640, 480),
     camera_freq=30,
-    enable_depth=args.lidar,
+    enable_lidar=args.lidar,
+    enable_depth=args.depth,
 )
 
 uav = UAV(
@@ -85,7 +102,8 @@ uav = UAV(
     position=np.array([0.0, 5.0, 25.0]),
     camera_resolution=(640, 480),
     camera_freq=30,
-    enable_depth=args.lidar,
+    enable_lidar=args.lidar,
+    enable_depth=args.depth,
 )
 
 world.reset()

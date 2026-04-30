@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# ML model weights
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.pkl
+*.h5
+*.hdf5
+*.ckpt
+*.npz
+
+# Archives
+*.zip
+*.tar.gz
+*.tar.bz2
+*.tgz
+
+# HuggingFace model cache
+.cache/
+huggingface/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs outside mission_output
+*.log
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo

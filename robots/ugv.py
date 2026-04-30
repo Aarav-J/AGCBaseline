@@ -9,19 +9,31 @@ the robot's body pose (avoids USD hierarchy ambiguity with Spot's internal joint
 LiDAR is 6 cm lateral from the camera for spatial correlation.
 """
 
+import math
+
 import numpy as np
 import isaacsim.core.utils.numpy.rotations as rot_utils
-from isaacsim.core.utils.rotations import quat_to_rot_matrix
+from isaacsim.core.utils.rotations import quat_to_rot_matrix, rot_matrix_to_quat
 from isaacsim.robot.policy.examples.robots import SpotFlatTerrainPolicy
 from isaacsim.sensors.camera import Camera
+from isaacsim.sensors.rtx import LidarRtx
 
 
-# Local offset of the camera from the robot body center (body frame, +X forward)
-_CAM_OFFSET_BODY = np.array([0.40, 0.0, 0.10])  # 40cm forward, 10cm up
+# Local offsets from robot body center (body frame, +X forward)
+_CAM_OFFSET_BODY   = np.array([0.40, 0.00, 0.10])  # 40cm forward, 10cm up
+_LIDAR_OFFSET_BODY = np.array([0.40, 0.06, 0.10])  # same, 6cm lateral from camera
 
-# Camera looks forward along body +X.
-# Isaac Sim cameras look along local -Z; rotate Y by -90° so local -Z → body +X.
-_CAM_ORIENTATION = rot_utils.euler_angles_to_quats(np.array([0.0, -90.0, 0.0]), degrees=True)
+# Camera looks straight down.
+# Isaac Sim cameras look along local -Z; with identity orientation the camera -Z
+# equals the body -Z axis, which points at the ground when the robot is upright.
+_CAM_ORIENTATION = rot_utils.euler_angles_to_quats(np.array([0.0, 0.0, 0.0]), degrees=True)
+
+# Identity: camera -Z = body -Z → downward-looking (nadir view)
+_R_ALIGN = np.eye(3)
+
+
+def _wrap_angle(a: float) -> float:
+    return (a + math.pi) % (2 * math.pi) - math.pi
 
 
 class UGV:
@@ -36,6 +48,7 @@ class UGV:
         position: np.ndarray | None = None,
         camera_resolution: tuple[int, int] = (640, 480),
         camera_freq: int = 30,
+        enable_lidar: bool = False,
         enable_depth: bool = False,
     ):
         self.name = name
@@ -59,10 +72,30 @@ class UGV:
             orientation=_CAM_ORIENTATION,
         )
 
-        self._velocity_cmd = np.zeros(3)  # [vx, vy, wz] in body frame
+        # LiDAR — world-level prim next to camera, created only when enabled
+        self._lidar = None
+        if enable_lidar:
+            self._lidar_prim_path = f"/World/_lidar_{name}"
+            self._lidar = LidarRtx(
+                prim_path=self._lidar_prim_path,
+                name=f"{name}_lidar",
+                position=spawn_pos + _LIDAR_OFFSET_BODY,
+                config_file_name="Example_Rotary",
+            )
+
         self._enable_depth = enable_depth
+
+        # Cached camera world pose (updated each step after settle)
+        self._cam_world_pos: np.ndarray = spawn_pos + _CAM_OFFSET_BODY
+        R_body = np.eye(3)
+        self._cam_world_quat: np.ndarray = rot_matrix_to_quat(R_body @ _R_ALIGN)
+
+        self._velocity_cmd = np.zeros(3)  # [vx, vy, wz] in body frame
+        self._target_heading: float | None = None  # world-frame yaw target (rad)
+
         self._initialized = False
-        self._settle_steps = 0  # count steps before camera is initialized
+        self._settle_steps = 0      # count steps before camera is initialized
+        self._recovery_cooldown = 0  # steps to suppress fall detection after recovery
 
     # ── Lifecycle ────────────────────────────────────────────────────────────────
 
@@ -73,14 +106,34 @@ class UGV:
         self._camera.set_focal_length(0.8)  # 8 mm
         if self._enable_depth:
             self._camera.add_distance_to_image_plane_to_frame()
+        if self._lidar is not None:
+            self._lidar.initialize()
+            self._lidar.attach_annotator("IsaacExtractRTXSensorPointCloudNoAccumulator")
         self._initialized = True
         self._settle_steps = 0
+
+    def set_heading_target(self, heading_rad: float) -> None:
+        """Rotate in place to face a world-frame yaw angle (radians). Clears on arrival."""
+        self._target_heading = heading_rad
 
     def step(self, dt: float) -> None:
         """Advance one physics step: run policy and update camera pose."""
         if not self._initialized:
             return
-        self._policy.forward(dt, self._velocity_cmd)
+
+        if self._recovery_cooldown > 0:
+            self._recovery_cooldown -= 1
+        elif self._settle_steps > 30 and self._is_fallen():
+            self._recover_from_fall()
+
+        cmd = self._velocity_cmd.copy()
+        if self._target_heading is not None:
+            err = _wrap_angle(self._target_heading - self.get_heading())
+            if abs(err) < 0.05:  # ~3° dead-band
+                self._target_heading = None
+            else:
+                cmd[2] = float(np.clip(1.5 * err, -0.8, 0.8))
+        self._policy.forward(dt, cmd)
         # Wait a few steps for physics to drop the robot onto terrain before
         # snapping the camera to its body pose (avoids camera stuck underground)
         self._settle_steps += 1
@@ -134,12 +187,27 @@ class UGV:
             return None
 
     def get_depth_frame(self) -> np.ndarray | None:
-        """Returns float32 depth image (H, W) in metres, or None if depth not enabled."""
+        """Returns float32 (H, W) depth in meters, or None if depth not enabled."""
         if not self._enable_depth:
             return None
         try:
             frame = self._camera.get_current_frame()
-            return frame.get("distance_to_image_plane")
+            if frame and "distance_to_image_plane" in frame:
+                return frame["distance_to_image_plane"]
+            return None
+        except Exception:
+            return None
+
+    def get_camera_pose(self) -> tuple[np.ndarray, np.ndarray]:
+        """Returns (position [3], quaternion [4]) of the camera in world frame."""
+        return self._cam_world_pos.copy(), self._cam_world_quat.copy()
+
+    def get_lidar_frame(self) -> dict | None:
+        """Returns the LiDAR point cloud frame dict, or None if lidar not enabled."""
+        if self._lidar is None:
+            return None
+        try:
+            return self._lidar.get_current_frame()
         except Exception:
             return None
 
@@ -156,9 +224,50 @@ class UGV:
 
     # ── Internal ─────────────────────────────────────────────────────────────────
 
+    def _is_fallen(self) -> bool:
+        """True when the robot has tipped over (body z-axis tilted >60° from world up)."""
+        _, quat = self._policy.robot.get_world_pose()
+        R = quat_to_rot_matrix(quat)
+        # R[:,2] is the body z-axis in world frame; its world-z component should be ~1 when upright
+        return bool(R[2, 2] < 0.5)
+
+    def _recover_from_fall(self) -> None:
+        """Teleport robot back to a standing pose above its current XY position."""
+        pos, quat = self._policy.robot.get_world_pose()
+        # Preserve current yaw, reset pitch and roll
+        R = quat_to_rot_matrix(quat)
+        yaw = math.atan2(R[1, 0], R[0, 0])
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        R_upright = np.array([[cy, -sy, 0.0], [sy, cy, 0.0], [0.0, 0.0, 1.0]])
+        upright_quat = rot_matrix_to_quat(R_upright)
+        recovery_pos = np.array([float(pos[0]), float(pos[1]), float(max(pos[2], 0.0)) + 2.0])
+        self._policy.robot.set_world_pose(position=recovery_pos, orientation=upright_quat)
+        # Reset joint positions and velocities to default standing pose
+        try:
+            n = len(self._policy.default_pos)
+            self._policy.robot.set_joint_positions(self._policy.default_pos)
+            self._policy.robot.set_joint_velocities(np.zeros(n))
+            self._policy.robot.set_linear_velocity(np.zeros(3))
+            self._policy.robot.set_angular_velocity(np.zeros(3))
+        except Exception:
+            pass
+        # Reset RL policy internal state so it restarts cleanly
+        self._policy._previous_action = np.zeros(12)
+        self._policy._policy_counter = 0
+        self._velocity_cmd = np.zeros(3)
+        self._target_heading = None
+        self._recovery_cooldown = 150  # ~0.75 s at 200 Hz — let robot stabilize before re-checking
+        print(f"[UGV] Fall detected — recovering at ({pos[0]:.1f}, {pos[1]:.1f})")
+
     def _update_camera_pose(self) -> None:
-        """Move camera prim to track the robot's body pose."""
+        """Move camera (and lidar if enabled) prim to track the robot's body pose."""
         pos, quat = self._policy.robot.get_world_pose()
         R = quat_to_rot_matrix(quat)
         cam_pos = pos + R @ _CAM_OFFSET_BODY
-        self._camera.set_world_pose(position=cam_pos, orientation=quat)
+        cam_quat = rot_matrix_to_quat(R @ _R_ALIGN)
+        self._cam_world_pos = cam_pos
+        self._cam_world_quat = cam_quat
+        self._camera.set_world_pose(position=cam_pos, orientation=cam_quat)
+        if self._lidar is not None:
+            lidar_pos = pos + R @ _LIDAR_OFFSET_BODY
+            self._lidar.set_world_pose(position=lidar_pos, orientation=quat)

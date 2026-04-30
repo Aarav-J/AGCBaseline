@@ -1,0 +1,156 @@
+"""
+Thread-safe wrapper around SemanticOccupancyGrid2D for live mission use.
+"""
+
+import math
+import os
+import sys
+import threading
+
+import matplotlib
+matplotlib.use("Agg")  # must be set before sogv3 imports matplotlib.pyplot
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "condensed-spatial-map-across-frames"))
+from sogv3 import SemanticOccupancyGrid2D, save_timestep_artifacts
+
+CLASS_MAP = {
+    "unknown": 0,
+    "church": 1,
+    "tree": 2,
+    "person": 3,
+    "structure": 4,
+    "building": 4,
+    "vehicle": 5,
+    "car": 5,
+    "truck": 5,
+    "road": 6,
+    "path": 6,
+    "wall": 7,
+    "fence": 7,
+    "rock": 8,
+    "water": 9,
+    "bush": 10,
+    "trash can": 11,
+    "garbage bin": 11,
+    "bin": 11,
+    "dumpster": 11,
+    "container": 11,
+    "barrel": 12,
+    "bench": 13,
+    "sign": 14,
+    "pole": 14,
+    "hydrant": 15,
+    "mailbox": 16,
+}
+
+ID_TO_NAME = {
+    0: "unknown", 1: "church", 2: "tree", 3: "person",
+    4: "structure", 5: "vehicle", 6: "road", 7: "wall",
+    8: "rock", 9: "water", 10: "bush", 11: "bin",
+    12: "barrel", 13: "bench", 14: "sign", 15: "hydrant", 16: "mailbox",
+}
+
+CLASS_COLORS = {
+    "unknown": "gray", "church": "red", "tree": "green",
+    "person": "blue", "structure": "orange", "building": "orange",
+    "vehicle": "purple", "car": "purple", "truck": "purple",
+    "road": "tan", "path": "tan", "wall": "brown", "fence": "brown",
+    "rock": "darkgray", "water": "cyan", "bush": "olive",
+    "bin": "navy", "trash can": "navy", "garbage bin": "navy",
+    "dumpster": "navy", "container": "navy", "barrel": "teal",
+    "bench": "salmon", "sign": "yellow", "pole": "yellow",
+    "hydrant": "crimson", "mailbox": "steelblue",
+}
+
+
+class SOGManager:
+    """Thread-safe Semantic Occupancy Grid for one agent."""
+
+    def __init__(self, name: str, resolution: float = 0.5):
+        self.name = name
+        self._sog = SemanticOccupancyGrid2D(resolution=resolution, initial_size=100)
+        self._lock = threading.Lock()
+        self._robot_positions: list = []
+        self._capture_count = 0
+
+    def update(self, detections: list, robot_pos: tuple, robot_yaw_rad: float = 0.0) -> None:
+        """Update SOG with new world-space detections. Thread-safe."""
+        with self._lock:
+            self._sog.update_map_global(detections, CLASS_MAP)
+            self._capture_count += 1
+            self._robot_positions.append({
+                "capture_id": self._capture_count,
+                "x": float(robot_pos[0]),
+                "y": float(robot_pos[1]),
+                "yaw_rad": float(robot_yaw_rad),
+                "yaw_deg": float(math.degrees(robot_yaw_rad)),
+            })
+
+    def get_objects(self, conf_threshold: float = 0.05) -> list:
+        """Return discovered objects. Thread-safe."""
+        with self._lock:
+            return self._sog.get_discovered_objects(
+                ID_TO_NAME,
+                conf_threshold=conf_threshold,
+                classes_to_merge=["church"],
+                merge_radius=4.0,
+            )
+
+    def get_summary(self, near_x: float = 0.0, near_y: float = 0.0, radius: float = 1000.0) -> str:
+        """Return natural-language SOG summary. Thread-safe."""
+        with self._lock:
+            objects = self._sog.get_discovered_objects(
+                ID_TO_NAME, conf_threshold=0.05,
+                classes_to_merge=["church"], merge_radius=4.0,
+            )
+            latest_pose = self._robot_positions[-1] if self._robot_positions else None
+
+        if not objects:
+            return "SOG is empty — no objects detected yet."
+
+        if radius < 1000:
+            objects = [
+                o for o in objects
+                if math.hypot(o["x"] - near_x, o["y"] - near_y) <= radius
+            ]
+
+        if not objects:
+            return f"No objects detected within {radius:.0f}m of ({near_x:.1f}, {near_y:.1f})."
+
+        pose_str = ""
+        if latest_pose:
+            pose_str = f"Agent at ({latest_pose['x']:.1f}, {latest_pose['y']:.1f}). "
+
+        lines = [f"{pose_str}{len(objects)} object(s) in SOG:"]
+        for obj in sorted(objects, key=lambda o: -o["confidence"])[:12]:
+            dist = math.hypot(obj["x"] - near_x, obj["y"] - near_y)
+            lines.append(
+                f"  {obj['label']:12s}  ({obj['x']:7.1f}, {obj['y']:7.1f})  "
+                f"conf={obj['confidence']:.2f}  dist={dist:.1f}m"
+            )
+        return "\n".join(lines)
+
+    def save_debug(self, output_dir: str) -> str:
+        """Save SOG JSON + PNGs for the current state. Thread-safe. Returns summary_text."""
+        with self._lock:
+            if not self._robot_positions:
+                return "No data to save."
+            step_idx = self._capture_count
+            capture_id = self._robot_positions[-1]["capture_id"]
+            positions_copy = list(self._robot_positions)
+
+        result = save_timestep_artifacts(
+            semantic_map=self._sog,
+            id_to_name_map=ID_TO_NAME,
+            robot_positions_so_far=positions_copy,
+            current_capture_id=capture_id,
+            step_idx=step_idx,
+            output_dir=output_dir,
+            conf_threshold=0.05,
+            color_map=CLASS_COLORS,
+            classes_to_merge=["church"],
+            merge_radius=4.0,
+        )
+        return result["summary_text"]

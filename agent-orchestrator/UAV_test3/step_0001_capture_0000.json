@@ -1,0 +1,437 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 1,
+  "capture_id": 0,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -6.0,
+      "min_y": -5.0,
+      "max_x": 7.0,
+      "max_y": 9.0,
+      "width_cells": 26,
+      "height_cells": 28,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 22,
+    "num_objects": 21,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 0,
+        "x": 0.0,
+        "y": 0.0,
+        "yaw_rad": 0.0,
+        "yaw_deg": 0.0
+      }
+    ],
+    "current_pose": {
+      "capture_id": 0,
+      "x": 0.0,
+      "y": 0.0,
+      "yaw_rad": 0.0,
+      "yaw_deg": 0.0
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {
+      "tree": 20,
+      "church": 1
+    }
+  },
+  "objects": [
+    {
+      "label": "tree",
+      "x": 1.25,
+      "y": -0.25,
+      "confidence": 0.5091893672943115,
+      "grid_idx_x": 14,
+      "grid_idx_y": 9,
+      "distance_to_robot": 1.2747548783981961
+    },
+    {
+      "label": "tree",
+      "x": -1.75,
+      "y": 0.25,
+      "confidence": 0.4657820463180542,
+      "grid_idx_x": 8,
+      "grid_idx_y": 10,
+      "distance_to_robot": 1.7677669529663689
+    },
+    {
+      "label": "tree",
+      "x": 2.25,
+      "y": -0.25,
+      "confidence": 0.3902483284473419,
+      "grid_idx_x": 16,
+      "grid_idx_y": 9,
+      "distance_to_robot": 2.2638462845343543
+    },
+    {
+      "label": "tree",
+      "x": 6.75,
+      "y": -3.75,
+      "confidence": 0.34571513533592224,
+      "grid_idx_x": 25,
+      "grid_idx_y": 2,
+      "distance_to_robot": 7.721722605740251
+    },
+    {
+      "label": "tree",
+      "x": 0.25,
+      "y": 2.75,
+      "confidence": 0.3215687870979309,
+      "grid_idx_x": 12,
+      "grid_idx_y": 15,
+      "distance_to_robot": 2.7613402542968153
+    },
+    {
+      "label": "tree",
+      "x": 6.25,
+      "y": 5.25,
+      "confidence": 0.30858826637268066,
+      "grid_idx_x": 24,
+      "grid_idx_y": 20,
+      "distance_to_robot": 8.162413858657255
+    },
+    {
+      "label": "tree",
+      "x": 0.25,
+      "y": 0.25,
+      "confidence": 0.30240434408187866,
+      "grid_idx_x": 12,
+      "grid_idx_y": 10,
+      "distance_to_robot": 0.3535533905932738
+    },
+    {
+      "label": "tree",
+      "x": -1.75,
+      "y": 1.25,
+      "confidence": 0.2926827669143677,
+      "grid_idx_x": 8,
+      "grid_idx_y": 12,
+      "distance_to_robot": 2.1505813167606567
+    },
+    {
+      "label": "tree",
+      "x": 3.75,
+      "y": -0.25,
+      "confidence": 0.2835077941417694,
+      "grid_idx_x": 19,
+      "grid_idx_y": 9,
+      "distance_to_robot": 3.758324094593227
+    },
+    {
+      "label": "tree",
+      "x": 2.25,
+      "y": 6.25,
+      "confidence": 0.26197898387908936,
+      "grid_idx_x": 16,
+      "grid_idx_y": 22,
+      "distance_to_robot": 6.642665127793212
+    },
+    {
+      "label": "tree",
+      "x": -1.25,
+      "y": 3.75,
+      "confidence": 0.25110307335853577,
+      "grid_idx_x": 9,
+      "grid_idx_y": 17,
+      "distance_to_robot": 3.952847075210474
+    },
+    {
+      "label": "tree",
+      "x": -3.25,
+      "y": 1.25,
+      "confidence": 0.24581828713417053,
+      "grid_idx_x": 5,
+      "grid_idx_y": 12,
+      "distance_to_robot": 3.48209706929603
+    },
+    {
+      "label": "tree",
+      "x": 4.25,
+      "y": 5.75,
+      "confidence": 0.24079985916614532,
+      "grid_idx_x": 20,
+      "grid_idx_y": 21,
+      "distance_to_robot": 7.1501748230375455
+    },
+    {
+      "label": "tree",
+      "x": 4.25,
+      "y": 6.25,
+      "confidence": 0.2360546737909317,
+      "grid_idx_x": 20,
+      "grid_idx_y": 22,
+      "distance_to_robot": 7.558108228915487
+    },
+    {
+      "label": "tree",
+      "x": -3.25,
+      "y": 0.25,
+      "confidence": 0.23362800478935242,
+      "grid_idx_x": 5,
+      "grid_idx_y": 10,
+      "distance_to_robot": 3.2596012026013246
+    },
+    {
+      "label": "church",
+      "x": -0.75,
+      "y": 8.75,
+      "confidence": 0.23068755865097046,
+      "grid_idx_x": 10,
+      "grid_idx_y": 27,
+      "distance_to_robot": 8.782084035125148
+    },
+    {
+      "label": "tree",
+      "x": -1.75,
+      "y": -0.75,
+      "confidence": 0.22885864973068237,
+      "grid_idx_x": 8,
+      "grid_idx_y": 8,
+      "distance_to_robot": 1.9039432764659772
+    },
+    {
+      "label": "tree",
+      "x": 1.25,
+      "y": -4.25,
+      "confidence": 0.22538243234157562,
+      "grid_idx_x": 14,
+      "grid_idx_y": 1,
+      "distance_to_robot": 4.430011286667337
+    },
+    {
+      "label": "tree",
+      "x": -2.75,
+      "y": 4.75,
+      "confidence": 0.22325584292411804,
+      "grid_idx_x": 6,
+      "grid_idx_y": 19,
+      "distance_to_robot": 5.488624600025037
+    },
+    {
+      "label": "tree",
+      "x": 3.25,
+      "y": 6.25,
+      "confidence": 0.21994850039482117,
+      "grid_idx_x": 18,
+      "grid_idx_y": 22,
+      "distance_to_robot": 7.044501401802686
+    },
+    {
+      "label": "tree",
+      "x": -5.75,
+      "y": 6.25,
+      "confidence": 0.2120770961046219,
+      "grid_idx_x": 0,
+      "grid_idx_y": 22,
+      "distance_to_robot": 8.492643875731515
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 0,
+      "grid_idx_y": 22,
+      "world_x": -5.75,
+      "world_y": 6.25,
+      "confidence": 0.2120770961046219,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 5,
+      "grid_idx_y": 10,
+      "world_x": -3.25,
+      "world_y": 0.25,
+      "confidence": 0.23362800478935242,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 5,
+      "grid_idx_y": 12,
+      "world_x": -3.25,
+      "world_y": 1.25,
+      "confidence": 0.24581828713417053,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 6,
+      "grid_idx_y": 19,
+      "world_x": -2.75,
+      "world_y": 4.75,
+      "confidence": 0.22325584292411804,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 8,
+      "grid_idx_y": 8,
+      "world_x": -1.75,
+      "world_y": -0.75,
+      "confidence": 0.22885864973068237,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 8,
+      "grid_idx_y": 10,
+      "world_x": -1.75,
+      "world_y": 0.25,
+      "confidence": 0.4657820463180542,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 8,
+      "grid_idx_y": 12,
+      "world_x": -1.75,
+      "world_y": 1.25,
+      "confidence": 0.2926827669143677,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 9,
+      "grid_idx_y": 17,
+      "world_x": -1.25,
+      "world_y": 3.75,
+      "confidence": 0.25110307335853577,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 9,
+      "grid_idx_y": 25,
+      "world_x": -1.25,
+      "world_y": 7.75,
+      "confidence": 0.21463394165039062,
+      "class_id": 1,
+      "label": "church"
+    },
+    {
+      "grid_idx_x": 10,
+      "grid_idx_y": 27,
+      "world_x": -0.75,
+      "world_y": 8.75,
+      "confidence": 0.23068755865097046,
+      "class_id": 1,
+      "label": "church"
+    },
+    {
+      "grid_idx_x": 12,
+      "grid_idx_y": 10,
+      "world_x": 0.25,
+      "world_y": 0.25,
+      "confidence": 0.30240434408187866,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 12,
+      "grid_idx_y": 15,
+      "world_x": 0.25,
+      "world_y": 2.75,
+      "confidence": 0.3215687870979309,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 14,
+      "grid_idx_y": 1,
+      "world_x": 1.25,
+      "world_y": -4.25,
+      "confidence": 0.22538243234157562,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 14,
+      "grid_idx_y": 9,
+      "world_x": 1.25,
+      "world_y": -0.25,
+      "confidence": 0.5091893672943115,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 16,
+      "grid_idx_y": 9,
+      "world_x": 2.25,
+      "world_y": -0.25,
+      "confidence": 0.3902483284473419,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 16,
+      "grid_idx_y": 22,
+      "world_x": 2.25,
+      "world_y": 6.25,
+      "confidence": 0.26197898387908936,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 18,
+      "grid_idx_y": 22,
+      "world_x": 3.25,
+      "world_y": 6.25,
+      "confidence": 0.21994850039482117,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 19,
+      "grid_idx_y": 9,
+      "world_x": 3.75,
+      "world_y": -0.25,
+      "confidence": 0.2835077941417694,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 20,
+      "grid_idx_y": 21,
+      "world_x": 4.25,
+      "world_y": 5.75,
+      "confidence": 0.24079985916614532,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 20,
+      "grid_idx_y": 22,
+      "world_x": 4.25,
+      "world_y": 6.25,
+      "confidence": 0.2360546737909317,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 24,
+      "grid_idx_y": 20,
+      "world_x": 6.25,
+      "world_y": 5.25,
+      "confidence": 0.30858826637268066,
+      "class_id": 2,
+      "label": "tree"
+    },
+    {
+      "grid_idx_x": 25,
+      "grid_idx_y": 2,
+      "world_x": 6.75,
+      "world_y": -3.75,
+      "confidence": 0.34571513533592224,
+      "class_id": 2,
+      "label": "tree"
+    }
+  ],
+  "summary_text": "Robot is currently at x=0.00, y=0.00, yaw=0.00 rad. Map contains 21 active semantic cells/objects. Class distribution: 20 tree, 1 church. Most relevant nearby/high-confidence objects: tree at (1.25, -0.25) conf=0.51 dist=1.27m; tree at (-1.75, 0.25) conf=0.47 dist=1.77m; tree at (2.25, -0.25) conf=0.39 dist=2.26m; tree at (6.75, -3.75) conf=0.35 dist=7.72m; tree at (0.25, 2.75) conf=0.32 dist=2.76m; tree at (6.25, 5.25) conf=0.31 dist=8.16m; tree at (0.25, 0.25) conf=0.30 dist=0.35m; tree at (-1.75, 1.25) conf=0.29 dist=2.15m."
+}

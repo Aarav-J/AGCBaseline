@@ -24,6 +24,8 @@ Import and use after sim.py has set up the world:
     status = api.get_status()
 """
 
+import math
+
 import numpy as np
 
 from robots.uav import UAV
@@ -145,13 +147,32 @@ class OrchestratorAPI:
 
     def get_depth_frame(self, agent: str) -> "np.ndarray | None":
         """
-        Returns a float32 depth image (H, W) in metres, pixel-aligned with the
-        camera frame.  None if the camera hasn't produced a frame yet.
+        Returns float32 (H, W) depth array in meters, or None if depth is
+        not enabled (sim started without --depth) or not yet ready.
         """
         if agent == "uav":
             return self._uav.get_depth_frame()
         elif agent == "ugv":
             return self._ugv.get_depth_frame()
+        raise ValueError(f"Unknown agent: {agent!r}")
+
+    def get_camera_pose(self, agent: str) -> "tuple[np.ndarray, np.ndarray]":
+        """Returns (position [3], quaternion [4]) of the agent's camera in world frame."""
+        if agent == "uav":
+            return self._uav.get_camera_pose()
+        elif agent == "ugv":
+            return self._ugv.get_camera_pose()
+        raise ValueError(f"Unknown agent: {agent!r}")
+
+    def get_lidar_frame(self, agent: str) -> "dict | None":
+        """
+        Returns the current LiDAR point cloud frame dict, or None if lidar is
+        not enabled (sim started without --lidar) or not yet ready.
+        """
+        if agent == "uav":
+            return self._uav.get_lidar_frame()
+        elif agent == "ugv":
+            return self._ugv.get_lidar_frame()
         raise ValueError(f"Unknown agent: {agent!r}")
 
     def get_pose(self, agent: str) -> tuple[np.ndarray, np.ndarray]:
@@ -188,6 +209,19 @@ class OrchestratorAPI:
         }
 
     # ── Low-level overrides (for custom orchestrator logic) ───────────────────────
+
+    def set_ugv_heading(self, heading_deg: float) -> None:
+        """Rotate UGV in place to face a world-frame heading (degrees). 0=east, 90=north."""
+        self._ugv.set_heading_target(math.radians(heading_deg))
+
+    def set_uav_look_heading(self, heading_deg: float) -> None:
+        """Pan the UAV gimbal so the camera faces a world-frame heading (degrees)."""
+        from isaacsim.core.utils.rotations import quat_to_rot_matrix
+        _, quat = self._uav.get_pose()
+        R = quat_to_rot_matrix(quat)
+        uav_yaw_deg = math.degrees(math.atan2(R[1, 0], R[0, 0]))
+        pan_deg = heading_deg - uav_yaw_deg
+        self._uav.set_gimbal(pan_deg=pan_deg)
 
     def set_uav_gimbal(self, pan_deg: float = 0.0, tilt_deg: float = 0.0, roll_deg: float = 0.0) -> None:
         """
