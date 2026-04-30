@@ -34,6 +34,7 @@ import matplotlib
 matplotlib.use("Agg")  # non-interactive backend — must be set before any other matplotlib import
 
 import numpy as np
+from PIL import Image
 
 # ── Perception ────────────────────────────────────────────────────────────────
 _HCRA_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -198,13 +199,27 @@ def main():
         except queue.Empty:
             return ""
 
-    # ── Periodic SOG save ─────────────────────────────────────────────────────
+    # ── Periodic SOG + camera save ────────────────────────────────────────────
     _last_sog_save = [time.time()]
+    _save_count = [0]
+
+    def _save_camera_frame(agent_id: str, out_dir: str, idx: int) -> None:
+        """Fetch a camera frame over ZMQ and write it as a PNG."""
+        try:
+            resp = send_cmd({"cmd": "get_camera_frame", "agent": agent_id})
+            if resp.get("ok") and resp.get("result") is not None:
+                rgba = np.array(resp["result"], dtype=np.uint8)
+                img = Image.fromarray(rgba[:, :, :3])  # drop alpha channel
+                img.save(os.path.join(out_dir, f"camera_{idx:04d}.png"))
+        except Exception as e:
+            print(f"[Mission] Camera frame save error ({agent_id}): {e}")
 
     def _maybe_save_sog():
         now = time.time()
         if now - _last_sog_save[0] >= args.sog_interval:
             _last_sog_save[0] = now
+            _save_count[0] += 1
+            idx = _save_count[0]
             uav_dir = os.path.join(args.output_dir, "uav")
             ugv_dir = os.path.join(args.output_dir, "ugv")
             os.makedirs(uav_dir, exist_ok=True)
@@ -215,6 +230,8 @@ def main():
                 print(f"[Mission] SOG debug saved to {args.output_dir}")
             except Exception as e:
                 print(f"[Mission] SOG save error: {e}")
+            _save_camera_frame("uav", uav_dir, idx)
+            _save_camera_frame("ugv", ugv_dir, idx)
 
     # ── Shared mission map ────────────────────────────────────────────────────
     _shared_map = {
@@ -584,7 +601,9 @@ RULES:
     uav_perc.stop()
     ugv_perc.stop()
 
-    # Final SOG save
+    # Final SOG + camera save
+    _save_count[0] += 1
+    idx = _save_count[0]
     uav_dir = os.path.join(args.output_dir, "uav")
     ugv_dir = os.path.join(args.output_dir, "ugv")
     os.makedirs(uav_dir, exist_ok=True)
@@ -595,6 +614,8 @@ RULES:
         print(f"[Mission] Final SOG saved to {args.output_dir}")
     except Exception as e:
         print(f"[Mission] Final SOG save error: {e}")
+    _save_camera_frame("uav", uav_dir, idx)
+    _save_camera_frame("ugv", ugv_dir, idx)
 
     # Print action log summary
     if _action_log:
