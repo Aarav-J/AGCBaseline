@@ -593,9 +593,53 @@ RULES:
     print(f"\n[Mission] Goal: {args.goal}")
     print(f"[Mission] Waiting 3s for sim to be ready...")
     time.sleep(3.0)
-    print(f"[Mission] Starting. Type + Enter to inject COMMANDER messages.\n")
 
-    asyncio.run(Console(team.run_stream(task=args.goal)))
+    # ── Initial blocking perception scan (before agents speak) ────────────────
+    print("[Mission] Running initial perception scan...")
+    os.makedirs(os.path.join(args.output_dir, "uav"), exist_ok=True)
+    os.makedirs(os.path.join(args.output_dir, "ugv"), exist_ok=True)
+
+    # Run several ticks so GDINO has a chance to fire on a warming-up sim.
+    # The ticks run in the main thread; background loops are also running but
+    # the SOGManager lock keeps updates consistent.
+    for attempt in range(5):
+        uav_perc._tick()
+        ugv_perc._tick()
+        if uav_sog._capture_count > 0 and ugv_sog._capture_count > 0:
+            print(f"[Mission] Both SOGs populated after {attempt + 1} attempt(s).")
+            break
+        time.sleep(1.0)
+
+    # Save initial camera frames (index 0)
+    _save_camera_frame("uav", os.path.join(args.output_dir, "uav"), 0)
+    _save_camera_frame("ugv", os.path.join(args.output_dir, "ugv"), 0)
+
+    # Build initial SOG context to seed the first agent turn
+    def _agent_pos_str(agent_id: str) -> str:
+        r = send_cmd({"cmd": "get_pose", "agent": agent_id})
+        if r.get("ok") and r.get("result"):
+            p = r["result"]["position"]
+            return f"({p[0]:.1f}, {p[1]:.1f}, {p[2]:.1f})"
+        return "unknown"
+
+    uav_summary = uav_sog.get_summary()
+    ugv_summary = ugv_sog.get_summary()
+
+    initial_task = (
+        f"=== INITIAL SCAN (completed before mission start) ===\n"
+        f"HAWK position: {_agent_pos_str('uav')}\n"
+        f"HAWK SOG:\n{uav_summary}\n\n"
+        f"TRACKER position: {_agent_pos_str('ugv')}\n"
+        f"TRACKER SOG:\n{ugv_summary}\n"
+        f"=== BEGIN MISSION ===\n\n"
+        f"{args.goal}"
+    )
+    print(f"[Mission] Initial scan complete. Starting agents.\n")
+    print(initial_task)
+    print()
+
+    print(f"[Mission] Starting. Type + Enter to inject COMMANDER messages.\n")
+    asyncio.run(Console(team.run_stream(task=initial_task)))
 
     # ── Cleanup ────────────────────────────────────────────────────────────────
     uav_perc.stop()
