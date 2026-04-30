@@ -19,8 +19,8 @@ Commands:
     uav gimbal            -> get current UAV gimbal angles
     uav cam               -> get camera frame shape (data omitted for brevity)
     ugv cam               -> get camera frame shape
-    uav lidar             -> get LiDAR point cloud frame (prints point count)
-    ugv lidar             -> get LiDAR point cloud frame
+    uav depth             -> get depth frame shape (float32 H×W, metres)
+    ugv depth             -> get depth frame shape
     status                -> get_status (both robots)
     obstacles 5 5 0 1.0   -> set_obstacles (repeatable: x y z r  x y z r ...)
     help                  -> show this
@@ -128,18 +128,14 @@ def parse(line: str):
                 w = len(data[0]) if h else 0
                 return f"Camera frame: {h}x{w} RGBA (data suppressed)"
             send({"cmd": "get_camera_frame", "agent": agent}, fmt=_cam_summary)
-        elif sub == "lidar":
-            def _lidar_summary(data):
+        elif sub == "depth":
+            def _depth_summary(data):
                 if data is None:
-                    return "No LiDAR frame yet"
-                # data is the annotator dict; find the point cloud array
-                key = "IsaacExtractRTXSensorPointCloudNoAccumulator"
-                if isinstance(data, dict) and key in data:
-                    pts = data[key]
-                    n = len(pts) if pts is not None else 0
-                    return f"LiDAR frame: {n} points"
-                return f"LiDAR frame keys: {list(data.keys()) if isinstance(data, dict) else type(data)}"
-            send({"cmd": "get_lidar_frame", "agent": agent}, fmt=_lidar_summary)
+                    return "No depth frame yet"
+                h = len(data)
+                w = len(data[0]) if h else 0
+                return f"Depth frame: {h}×{w} float32 metres (data suppressed)"
+            send({"cmd": "get_depth_frame", "agent": agent}, fmt=_depth_summary)
         else:
             print(f"Unknown subcommand: {sub}. Type 'help'.")
         return

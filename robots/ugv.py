@@ -14,12 +14,10 @@ import isaacsim.core.utils.numpy.rotations as rot_utils
 from isaacsim.core.utils.rotations import quat_to_rot_matrix
 from isaacsim.robot.policy.examples.robots import SpotFlatTerrainPolicy
 from isaacsim.sensors.camera import Camera
-from isaacsim.sensors.rtx import LidarRtx
 
 
-# Local offsets from robot body center (body frame, +X forward)
-_CAM_OFFSET_BODY   = np.array([0.40, 0.00, 0.10])  # 40cm forward, 10cm up
-_LIDAR_OFFSET_BODY = np.array([0.40, 0.06, 0.10])  # same, 6cm lateral from camera
+# Local offset of the camera from the robot body center (body frame, +X forward)
+_CAM_OFFSET_BODY = np.array([0.40, 0.0, 0.10])  # 40cm forward, 10cm up
 
 # Camera looks forward along body +X.
 # Isaac Sim cameras look along local -Z; rotate Y by -90° so local -Z → body +X.
@@ -38,6 +36,7 @@ class UGV:
         position: np.ndarray | None = None,
         camera_resolution: tuple[int, int] = (640, 480),
         camera_freq: int = 30,
+        enable_depth: bool = False,
     ):
         self.name = name
         self.prim_path = prim_path
@@ -60,16 +59,8 @@ class UGV:
             orientation=_CAM_ORIENTATION,
         )
 
-        # LiDAR prim lives at world level; pose updated each step
-        self._lidar_prim_path = f"/World/_lidar_{name}"
-        self._lidar = LidarRtx(
-            prim_path=self._lidar_prim_path,
-            name=f"{name}_lidar",
-            position=spawn_pos + _LIDAR_OFFSET_BODY,
-            config_file_name="Example_Rotary",
-        )
-
         self._velocity_cmd = np.zeros(3)  # [vx, vy, wz] in body frame
+        self._enable_depth = enable_depth
         self._initialized = False
         self._settle_steps = 0  # count steps before camera is initialized
 
@@ -80,8 +71,8 @@ class UGV:
         self._policy.initialize()
         self._camera.initialize()
         self._camera.set_focal_length(0.8)  # 8 mm
-        self._lidar.initialize()
-        self._lidar.attach_annotator("IsaacExtractRTXSensorPointCloudNoAccumulator")
+        if self._enable_depth:
+            self._camera.add_distance_to_image_plane_to_frame()
         self._initialized = True
         self._settle_steps = 0
 
@@ -142,10 +133,13 @@ class UGV:
         except Exception:
             return None
 
-    def get_lidar_frame(self) -> dict | None:
-        """Returns point cloud dict from the RTX LiDAR, or None if not ready."""
+    def get_depth_frame(self) -> np.ndarray | None:
+        """Returns float32 depth image (H, W) in metres, or None if depth not enabled."""
+        if not self._enable_depth:
+            return None
         try:
-            return self._lidar.get_current_frame()
+            frame = self._camera.get_current_frame()
+            return frame.get("distance_to_image_plane")
         except Exception:
             return None
 
@@ -163,10 +157,8 @@ class UGV:
     # ── Internal ─────────────────────────────────────────────────────────────────
 
     def _update_camera_pose(self) -> None:
-        """Move camera and LiDAR prims to track the robot's body pose."""
+        """Move camera prim to track the robot's body pose."""
         pos, quat = self._policy.robot.get_world_pose()
         R = quat_to_rot_matrix(quat)
         cam_pos = pos + R @ _CAM_OFFSET_BODY
-        lidar_pos = pos + R @ _LIDAR_OFFSET_BODY
         self._camera.set_world_pose(position=cam_pos, orientation=quat)
-        self._lidar.set_world_pose(position=lidar_pos, orientation=quat)

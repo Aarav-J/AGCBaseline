@@ -143,16 +143,15 @@ class OrchestratorAPI:
             return self._ugv.get_camera_frame()
         raise ValueError(f"Unknown agent: {agent!r}")
 
-    def get_lidar_frame(self, agent: str) -> dict | None:
+    def get_depth_frame(self, agent: str) -> "np.ndarray | None":
         """
-        Returns the current LiDAR point cloud frame dict, or None if not ready.
-        The dict contains annotator data keyed by annotator name; the point cloud
-        is under key "IsaacExtractRTXSensorPointCloudNoAccumulator" as a numpy array.
+        Returns a float32 depth image (H, W) in metres, pixel-aligned with the
+        camera frame.  None if the camera hasn't produced a frame yet.
         """
         if agent == "uav":
-            return self._uav.get_lidar_frame()
+            return self._uav.get_depth_frame()
         elif agent == "ugv":
-            return self._ugv.get_lidar_frame()
+            return self._ugv.get_depth_frame()
         raise ValueError(f"Unknown agent: {agent!r}")
 
     def get_pose(self, agent: str) -> tuple[np.ndarray, np.ndarray]:

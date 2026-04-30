@@ -118,9 +118,11 @@ def _dispatch(api, msg: dict):
             return None
         return frame.tolist()  # (H, W, 4) uint8 → nested list; large but JSON-safe
 
-    if cmd == "get_lidar_frame":
-        frame = api.get_lidar_frame(msg["agent"])
-        return _to_json(frame)
+    if cmd == "get_depth_frame":
+        frame = api.get_depth_frame(msg["agent"])
+        if frame is None:
+            return None
+        return frame.tolist()  # float32 (H, W) → nested list
 
     raise ValueError(f"Unknown command: {cmd!r}")
 

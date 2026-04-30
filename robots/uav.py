@@ -23,14 +23,12 @@ import isaacsim.core.utils.numpy.rotations as rot_utils
 from isaacsim.core.utils.rotations import quat_to_rot_matrix
 from isaacsim.core.utils.prims import define_prim
 from isaacsim.sensors.camera import Camera
-from isaacsim.sensors.rtx import LidarRtx
 from isaacsim.storage.native import get_assets_root_path
 
 # Camera looks forward: Isaac Sim cameras look along local -Z;
 # rotate Y by -90° so local -Z aligns with body +X.
 _CAM_ORIENTATION = rot_utils.euler_angles_to_quats(np.array([0.0, -90.0, 0.0]), degrees=True)
-_CAM_OFFSET_BODY  = np.array([0.15, 0.00, 0.0])  # 15cm forward from body center
-_LIDAR_OFFSET_BODY = np.array([0.15, 0.06, 0.0])  # same X, 6cm lateral from camera
+_CAM_OFFSET_BODY = np.array([0.15, 0.0, 0.0])  # 15cm forward from body center
 
 # Physical parameters — tune to match quadcopter.usd mass
 _MASS_KG = 1.5
@@ -62,6 +60,7 @@ class UAV:
         position: np.ndarray | None = None,
         camera_resolution: tuple[int, int] = (640, 480),
         camera_freq: int = 30,
+        enable_depth: bool = False,
     ):
         self.name = name
         self.prim_path = prim_path
@@ -95,15 +94,6 @@ class UAV:
             orientation=_CAM_ORIENTATION,
         )
 
-        # LiDAR — world-level prim next to camera, updated each step
-        self._lidar_prim_path = f"/World/_lidar_{name}"
-        self._lidar = LidarRtx(
-            prim_path=self._lidar_prim_path,
-            name=f"{name}_lidar",
-            position=spawn_pos + _LIDAR_OFFSET_BODY,
-            config_file_name="Example_Rotary",
-        )
-
         # Controller state
         self._target_pos = spawn_pos.copy()
         self._target_pos[2] = self.TARGET_HEIGHT
@@ -114,6 +104,7 @@ class UAV:
         self._gimbal_tilt = 0.0  # pitch offset (+ = down)
         self._gimbal_roll = 0.0  # roll offset  (+ = clockwise from behind)
 
+        self._enable_depth = enable_depth
         self._initialized = False
         self._settle_steps = 0
 
@@ -124,8 +115,8 @@ class UAV:
         self._rigid.initialize()  # initializes the physics tensor view
         self._camera.initialize()
         self._camera.set_focal_length(0.8)  # 8 mm
-        self._lidar.initialize()
-        self._lidar.attach_annotator("IsaacExtractRTXSensorPointCloudNoAccumulator")
+        if self._enable_depth:
+            self._camera.add_distance_to_image_plane_to_frame()
         self._initialized = True
         self._settle_steps = 0
 
@@ -210,10 +201,13 @@ class UAV:
         except Exception:
             return None
 
-    def get_lidar_frame(self) -> dict | None:
-        """Returns point cloud dict from the RTX LiDAR, or None if not ready."""
+    def get_depth_frame(self) -> np.ndarray | None:
+        """Returns float32 depth image (H, W) in metres, or None if depth not enabled."""
+        if not self._enable_depth:
+            return None
         try:
-            return self._lidar.get_current_frame()
+            frame = self._camera.get_current_frame()
+            return frame.get("distance_to_image_plane")
         except Exception:
             return None
 
@@ -277,14 +271,12 @@ class UAV:
         )
 
     def _update_camera_pose(self) -> None:
-        """Move camera and LiDAR to UAV body position with stabilized gimbal orientation."""
+        """Move camera to UAV body position with stabilized gimbal orientation."""
         pos, quat = self.get_pose()
         R = quat_to_rot_matrix(quat)
         cam_pos = pos + R @ _CAM_OFFSET_BODY
-        lidar_pos = pos + R @ _LIDAR_OFFSET_BODY
         cam_quat = self._gimbal_orientation(quat)
         self._camera.set_world_pose(position=cam_pos, orientation=cam_quat)
-        self._lidar.set_world_pose(position=lidar_pos, orientation=cam_quat)
 
     def _gimbal_orientation(self, uav_quat: np.ndarray) -> np.ndarray:
         """

@@ -29,6 +29,7 @@ parser = argparse.ArgumentParser(description="HCRA dual-robot simulation")
 parser.add_argument("--headless", action="store_true", help="Run headless (no window)")
 parser.add_argument("--no-demo", action="store_true", help="Skip built-in demo sequence")
 parser.add_argument("--no-viewer", action="store_true", help="Disable live camera viewer")
+parser.add_argument("--lidar", action="store_true", help="Enable depth cameras on both robots")
 parser.add_argument("--test", action="store_true", help="Run for N steps then exit")
 parser.add_argument("--test-steps", type=int, default=500)
 args, _ = parser.parse_known_args()
@@ -75,6 +76,7 @@ ugv = UGV(
     position=np.array([0.0, 2.0, 6.75]),
     camera_resolution=(640, 480),
     camera_freq=30,
+    enable_depth=args.lidar,
 )
 
 uav = UAV(
@@ -83,6 +85,7 @@ uav = UAV(
     position=np.array([0.0, 5.0, 25.0]),
     camera_resolution=(640, 480),
     camera_freq=30,
+    enable_depth=args.lidar,
 )
 
 world.reset()
