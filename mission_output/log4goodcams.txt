@@ -1,0 +1,221 @@
+[Mission] Goal: Navigate to the gray person who is standing in the parking lot
+[Mission] Waiting 3s for sim to be ready...
+[Mission] Starting. Type + Enter to inject COMMANDER messages.
+
+---------- TextMessage (user) ----------
+Navigate to the gray person who is standing in the parking lot
+/home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:91: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+  warnings.warn(self.message, FutureWarning)
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_H2tAfpXRDVITlqE1hc6AJtB9', arguments='{"vehicle":"HAWK","action_type":"UPDATE","summary":"Panning camera to look East and scan the area for initial observations."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_H2tAfpXRDVITlqE1hc6AJtB9', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: UPDATE. Proceed.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_GFFbT4C588yD4kKUt9cHHbsZ', arguments='{"vehicle":"TRACKER","action_type":"UPDATE","summary":"Checking if I have reached the destination or need to continue moving."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_GFFbT4C588yD4kKUt9cHHbsZ', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_TvAEWSrGsM1pTqFeexTuVPvH', arguments='{"vehicle": "HAWK", "heading_deg": 0}', name='look_at_heading'), FunctionCall(id='call_xjdOIP5sFk6rfWBmD0PitABV', arguments='{"who": "UAV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ROTATE] HAWK turning to face 0° (E). Gimbal panned instantly.', name='look_at_heading', call_id='call_TvAEWSrGsM1pTqFeexTuVPvH', is_error=False), FunctionExecutionResult(content='[UAV SOG scan at (-0.0,5.0)]\nAgent at (-0.0, 5.0). 10 object(s) in SOG:\n  road          (   -7.8,    -8.8)  conf=0.76  dist=15.8m\n  road          (   -0.8,    -8.8)  conf=0.71  dist=13.8m\n  structure     (   -0.8,    38.8)  conf=0.66  dist=33.8m\n  structure     (  -61.8,     7.8)  conf=0.60  dist=61.8m\n  structure     (  -74.2,    29.8)  conf=0.59  dist=78.3m\n  structure     (  -91.2,    54.2)  conf=0.54  dist=103.7m\n  unknown       (  -27.2,    12.2)  conf=0.52  dist=28.2m\n  unknown       (   -1.2,     1.2)  conf=0.43  dist=4.0m\n  unknown       (  -26.8,    12.2)  conf=0.43  dist=27.7m\n  unknown       (  -41.8,    -1.8)  conf=0.42  dist=42.3m', name='scan_area', call_id='call_xjdOIP5sFk6rfWBmD0PitABV', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ROTATE] HAWK turning to face 0° (E). Gimbal panned instantly.
+[UAV SOG scan at (-0.0,5.0)]
+Agent at (-0.0, 5.0). 10 object(s) in SOG:
+  road          (   -7.8,    -8.8)  conf=0.76  dist=15.8m
+  road          (   -0.8,    -8.8)  conf=0.71  dist=13.8m
+  structure     (   -0.8,    38.8)  conf=0.66  dist=33.8m
+  structure     (  -61.8,     7.8)  conf=0.60  dist=61.8m
+  structure     (  -74.2,    29.8)  conf=0.59  dist=78.3m
+  structure     (  -91.2,    54.2)  conf=0.54  dist=103.7m
+  unknown       (  -27.2,    12.2)  conf=0.52  dist=28.2m
+  unknown       (   -1.2,     1.2)  conf=0.43  dist=4.0m
+  unknown       (  -26.8,    12.2)  conf=0.43  dist=27.7m
+  unknown       (  -41.8,    -1.8)  conf=0.42  dist=42.3m
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_g5m1g2XO694IerZppsCQjE1a', arguments='{"vehicle":"TRACKER"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[ARRIVAL] TRACKER: ARRIVED at target. Current position: (-0.1,1.6).', name='check_arrival', call_id='call_g5m1g2XO694IerZppsCQjE1a', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[ARRIVAL] TRACKER: ARRIVED at target. Current position: (-0.1,1.6).
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_mLZGxgIbO7XWKvCQSHBvTFOc', arguments='{"vehicle":"HAWK","action_type":"MOVE","summary":"Move 80m Northeast to cover new ground."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: MOVE. Proceed.', name='declare_action_type', call_id='call_mLZGxgIbO7XWKvCQSHBvTFOc', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: MOVE. Proceed.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_stuPHKe4yMqe0w6r7rBIKpi5', arguments='{"vehicle":"TRACKER","action_type":"ASK","summary":"Requesting HAWK to provide coordinates for the gray person in the parking lot."}', name='declare_action_type')]
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: ASK. Proceed.', name='declare_action_type', call_id='call_stuPHKe4yMqe0w6r7rBIKpi5', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: ASK. Proceed.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_am897glxsvLJlVXBJlmV8nkv', arguments='{"vehicle":"HAWK","direction":"northeast","distance":80}', name='move_self')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[MOVE] HAWK moving northeast 80.0m → target (56.6,61.6). Current: (-0.0,5.0).', name='move_self', call_id='call_am897glxsvLJlVXBJlmV8nkv', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[MOVE] HAWK moving northeast 80.0m → target (56.6,61.6). Current: (-0.0,5.0).
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_JqaA0tcI1UPnR1G8J696k6cx', arguments='{"vehicle":"TRACKER","question":"Can you provide me with the coordinates of the gray person in the parking lot?"}', name='ask')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[TRACKER → partner] Can you provide me with the coordinates of the gray person in the parking lot?', name='ask', call_id='call_JqaA0tcI1UPnR1G8J696k6cx', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[TRACKER → partner] Can you provide me with the coordinates of the gray person in the parking lot?
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_5wgkYh6bZBVImATHjEsXOu2X', arguments='{"vehicle":"HAWK","action_type":"UPDATE","summary":"Check if HAWK has arrived at the new location to continue scanning."}', name='declare_action_type')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_5wgkYh6bZBVImATHjEsXOu2X', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: UPDATE. Proceed.
+---------- TextMessage (TRACKER) ----------
+Understood. I'll await HAWK's response for the coordinates of the gray person.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_LlNOSjcQOVyKQu8N9iMLodZy', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_LlNOSjcQOVyKQu8N9iMLodZy', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- TextMessage (TRACKER) ----------
+I will await further updates from HAWK regarding the arrival status and coordinates of the gray person.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_XgLx9AI8chCZIXjdnzkKFqSi', arguments='{"vehicle":"HAWK","action_type":"ASK","summary":"Inform TRACKER that HAWK is still moving and unable to provide coordinates yet."}', name='declare_action_type')]
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[PROTOCOL] HAWK declared action: ASK. Proceed.', name='declare_action_type', call_id='call_XgLx9AI8chCZIXjdnzkKFqSi', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[PROTOCOL] HAWK declared action: ASK. Proceed.
+---------- TextMessage (TRACKER) ----------
+I'll continue to await HAWK's coordinates update on the gray person in the parking lot.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_0i32JsMk3n5kuyYbb2m24NvY', arguments='{"vehicle":"HAWK","question":"Currently still moving to position; unable to provide coordinates yet. Please hold on for the next update."}', name='ask')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[HAWK → partner] Currently still moving to position; unable to provide coordinates yet. Please hold on for the next update.', name='ask', call_id='call_0i32JsMk3n5kuyYbb2m24NvY', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[HAWK → partner] Currently still moving to position; unable to provide coordinates yet. Please hold on for the next update.
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_GSR205Piyvb11GRtQAs9Qt2x', arguments='{"vehicle": "TRACKER", "action_type": "UPDATE", "summary": "Scanning the area to update my SOG."}', name='declare_action_type'), FunctionCall(id='call_UvgpLpldcRHUjpgZRZwqpwDN', arguments='{"who": "UGV"}', name='scan_area')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_GSR205Piyvb11GRtQAs9Qt2x', is_error=False), FunctionExecutionResult(content='[UGV SOG scan at (-0.1,1.6)]\nAgent at (-0.1, 1.6). 20 object(s) in SOG:\n  road          (    0.2,     0.8)  conf=1.00  dist=0.9m\n  unknown       (  -12.8,     4.2)  conf=0.97  dist=13.0m\n  structure     (  -54.8,    10.2)  conf=0.94  dist=55.4m\n  structure     (   73.2,    -2.8)  conf=0.92  dist=73.4m\n  structure     (  -68.8,    12.8)  conf=0.90  dist=69.6m\n  structure     (  -89.2,    15.8)  conf=0.90  dist=90.3m\n  unknown       (   79.2,    -3.8)  conf=0.90  dist=79.5m\n  unknown       (  -40.8,     8.8)  conf=0.90  dist=41.3m\n  unknown       (  -84.8,    15.2)  conf=0.89  dist=85.8m\n  unknown       (    0.2,     2.2)  conf=0.88  dist=0.8m\n  unknown       (   59.8,    -1.2)  conf=0.87  dist=59.9m\n  unknown       (  -65.8,    12.8)  conf=0.86  dist=66.6m', name='scan_area', call_id='call_UvgpLpldcRHUjpgZRZwqpwDN', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[UGV SOG scan at (-0.1,1.6)]
+Agent at (-0.1, 1.6). 20 object(s) in SOG:
+  road          (    0.2,     0.8)  conf=1.00  dist=0.9m
+  unknown       (  -12.8,     4.2)  conf=0.97  dist=13.0m
+  structure     (  -54.8,    10.2)  conf=0.94  dist=55.4m
+  structure     (   73.2,    -2.8)  conf=0.92  dist=73.4m
+  structure     (  -68.8,    12.8)  conf=0.90  dist=69.6m
+  structure     (  -89.2,    15.8)  conf=0.90  dist=90.3m
+  unknown       (   79.2,    -3.8)  conf=0.90  dist=79.5m
+  unknown       (  -40.8,     8.8)  conf=0.90  dist=41.3m
+  unknown       (  -84.8,    15.2)  conf=0.89  dist=85.8m
+  unknown       (    0.2,     2.2)  conf=0.88  dist=0.8m
+  unknown       (   59.8,    -1.2)  conf=0.87  dist=59.9m
+  unknown       (  -65.8,    12.8)  conf=0.86  dist=66.6m
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_HIwhfiu0T1UywYoXjo9AmG2g', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_HIwhfiu0T1UywYoXjo9AmG2g', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+---------- ThoughtEvent (TRACKER) ----------
+I'll continue to monitor for updates from HAWK. Meanwhile, I'll update the shared mission map with the current scan data.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_kZULeR2OuaWeDry8G7Xthto6', arguments='{"vehicle": "TRACKER", "action_type": "UPDATE", "summary": "Updating the mission map with clear and unknown zones from latest scan."}', name='declare_action_type'), FunctionCall(id='call_EahJrKtV8OxpYTsC0ExNaCL3', arguments='{"vehicle": "TRACKER", "location_x": 0.2, "location_y": 0.8, "status": "CLEAR", "detail": "road detected, clear path"}', name='update_map'), FunctionCall(id='call_jPBn5bnStxs0MspfdM427Pmg', arguments='{"vehicle": "TRACKER", "location_x": -12.8, "location_y": 4.2, "status": "HAZARD", "detail": "unknown obstacle detected"}', name='update_map')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_kZULeR2OuaWeDry8G7Xthto6', is_error=False), FunctionExecutionResult(content='[MAP] CLEAR logged at (0.2,0.8): road detected, clear path. Hazards: 0, Clear: 1.', name='update_map', call_id='call_EahJrKtV8OxpYTsC0ExNaCL3', is_error=False), FunctionExecutionResult(content='[MAP] HAZARD logged at (-12.8,4.2): unknown obstacle detected. Hazards: 1, Clear: 1.', name='update_map', call_id='call_jPBn5bnStxs0MspfdM427Pmg', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[MAP] CLEAR logged at (0.2,0.8): road detected, clear path. Hazards: 0, Clear: 1.
+[MAP] HAZARD logged at (-12.8,4.2): unknown obstacle detected. Hazards: 1, Clear: 1.
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_gAW3p0Yul4vPlDCkAg491A70', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_gAW3p0Yul4vPlDCkAg491A70', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+---------- ThoughtEvent (TRACKER) ----------
+I'll update the mission map further and continue to wait for HAWK's scouting update once it arrives at the new position.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_ROrAeaBvLR70R3uZI4fR40wq', arguments='{"vehicle": "TRACKER", "action_type": "UPDATE", "summary": "Updating map with the remaining structure detections."}', name='declare_action_type'), FunctionCall(id='call_oBrwovbEzqo1tC6rd5F0GfFu', arguments='{"vehicle": "TRACKER", "location_x": -54.8, "location_y": 10.2, "status": "CLEAR", "detail": "structure detected, clear area"}', name='update_map'), FunctionCall(id='call_NVLwAEkMoI5VhHScUzM9oMTe', arguments='{"vehicle": "TRACKER", "location_x": 73.2, "location_y": -2.8, "status": "CLEAR", "detail": "structure detected, clear area"}', name='update_map')]
+[Perception/uav] 12 detection(s) → SOG
+[Mission] SOG debug saved to ./mission_output
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_ROrAeaBvLR70R3uZI4fR40wq', is_error=False), FunctionExecutionResult(content='[MAP] CLEAR logged at (-54.8,10.2): structure detected, clear area. Hazards: 1, Clear: 2.', name='update_map', call_id='call_oBrwovbEzqo1tC6rd5F0GfFu', is_error=False), FunctionExecutionResult(content='[MAP] CLEAR logged at (73.2,-2.8): structure detected, clear area. Hazards: 1, Clear: 3.', name='update_map', call_id='call_NVLwAEkMoI5VhHScUzM9oMTe', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[MAP] CLEAR logged at (-54.8,10.2): structure detected, clear area. Hazards: 1, Clear: 2.
+[MAP] CLEAR logged at (73.2,-2.8): structure detected, clear area. Hazards: 1, Clear: 3.
+[Perception/ugv] 22 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_BgzaMsNBHxQ8MtSxHAS8UDhE', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_BgzaMsNBHxQ8MtSxHAS8UDhE', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+[Perception/uav] 13 detection(s) → SOG
+[Perception/ugv] 22 detection(s) → SOG
+---------- ThoughtEvent (TRACKER) ----------
+I'll continue to update the map with clear and hazard zones from my SOG scan. I'm standing by for more information from HAWK.
+---------- ToolCallRequestEvent (TRACKER) ----------
+[FunctionCall(id='call_vuyN33rSDXe0eFJpUca2Cuuq', arguments='{"vehicle": "TRACKER", "action_type": "UPDATE", "summary": "Completing the update of the map with additional hazard zones."}', name='declare_action_type'), FunctionCall(id='call_r4Dp0QwqgVogoRdDeYDOTGhF', arguments='{"vehicle": "TRACKER", "location_x": -68.8, "location_y": 12.8, "status": "HAZARD", "detail": "unknown structure or object detected"}', name='update_map'), FunctionCall(id='call_noWeq85ME6hbBQmHDSfxRkoB', arguments='{"vehicle": "TRACKER", "location_x": -89.2, "location_y": 15.8, "status": "HAZARD", "detail": "unknown structure or object detected"}', name='update_map')]
+---------- ToolCallExecutionEvent (TRACKER) ----------
+[FunctionExecutionResult(content='[PROTOCOL] TRACKER declared action: UPDATE. Proceed.', name='declare_action_type', call_id='call_vuyN33rSDXe0eFJpUca2Cuuq', is_error=False), FunctionExecutionResult(content='[MAP] HAZARD logged at (-68.8,12.8): unknown structure or object detected. Hazards: 2, Clear: 3.', name='update_map', call_id='call_r4Dp0QwqgVogoRdDeYDOTGhF', is_error=False), FunctionExecutionResult(content='[MAP] HAZARD logged at (-89.2,15.8): unknown structure or object detected. Hazards: 3, Clear: 3.', name='update_map', call_id='call_noWeq85ME6hbBQmHDSfxRkoB', is_error=False)]
+---------- ToolCallSummaryMessage (TRACKER) ----------
+[PROTOCOL] TRACKER declared action: UPDATE. Proceed.
+[MAP] HAZARD logged at (-68.8,12.8): unknown structure or object detected. Hazards: 2, Clear: 3.
+[MAP] HAZARD logged at (-89.2,15.8): unknown structure or object detected. Hazards: 3, Clear: 3.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_jL5i3M2AKTAHA93TbufFEzQQ', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_jL5i3M2AKTAHA93TbufFEzQQ', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+[Perception/uav] 13 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- TextMessage (TRACKER) ----------
+I'll continue to stay put and monitor for HAWK's updates on its position and findings. Updating map data has been completed for current detections. Please continue to update me once HAWK has arrived or if there is a change.
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_M3cUCHMFEfj9xWcuOZQyWo6D', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_M3cUCHMFEfj9xWcuOZQyWo6D', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+---------- TextMessage (TRACKER) ----------
+Understood. I will continue to hold my position and await further instructions or updates from HAWK. Let me know when there's a change in your status or if there's any new information to act upon.
+[Perception/uav] 12 detection(s) → SOG
+[Perception/ugv] 21 detection(s) → SOG
+---------- ToolCallRequestEvent (HAWK) ----------
+[FunctionCall(id='call_AVGjC5DWXhpGnQpShWARkxbN', arguments='{"vehicle":"HAWK"}', name='check_arrival')]
+---------- ToolCallExecutionEvent (HAWK) ----------
+[FunctionExecutionResult(content='[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).', name='check_arrival', call_id='call_AVGjC5DWXhpGnQpShWARkxbN', is_error=False)]
+---------- ToolCallSummaryMessage (HAWK) ----------
+[ARRIVAL] HAWK: STILL MOVING — do not issue a new move yet. Current position: (-0.0,5.0).
+---------- TextMessage (TRACKER) ----------
+Continuing to wait for further updates or instructions from HAWK. Please inform me when HAWK has arrived or if there's anything new to report.
+[Perception/uav] 13 detection(s) → SOG
+[Perception/ugv] 22 detection(s) → SOG
