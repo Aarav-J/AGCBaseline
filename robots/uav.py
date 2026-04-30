@@ -49,6 +49,10 @@ _MAX_TILT_RAD = np.deg2rad(30.0)   # max roll/pitch
 _MAX_THRUST = _MASS_KG * _GRAVITY * 2.5
 _MAX_TORQUE = 5.0  # Nm per axis
 
+# Fixed gimbal tilt/roll — locked at all times; only pan is adjustable.
+_GIMBAL_TILT_RAD = np.deg2rad(-120.0)
+_GIMBAL_ROLL_RAD = 0.0
+
 
 class UAV:
     """Generic quadcopter UAV with cascaded PD control and forward camera."""
@@ -115,10 +119,8 @@ class UAV:
         self._target_pos[2] = self.TARGET_HEIGHT
         self._target_vel = np.zeros(3)
 
-        # Gimbal state (angles in radians, relative to horizon)
-        self._gimbal_pan = 0.0   # yaw offset  (+ = left)
-        self._gimbal_tilt = -90.0  # pitch offset (+ = down)
-        self._gimbal_roll = 0.0  # roll offset  (+ = clockwise from behind)
+        # Gimbal state — pan is adjustable; tilt/roll are locked via module constants.
+        self._gimbal_pan = 0.0
 
         # Cached camera world pose (updated each step after settle)
         self._cam_world_pos: np.ndarray = spawn_pos + _CAM_OFFSET_BODY
@@ -178,26 +180,15 @@ class UAV:
         self._target_vel = np.zeros(3)
 
     def set_gimbal(self, pan_deg: float = 0.0, tilt_deg: float = 0.0, roll_deg: float = 0.0) -> None:
-        """
-        Set gimbal camera angles relative to the horizon.
-
-        The gimbal compensates for UAV pitch/roll so the camera stays level,
-        while tracking UAV yaw. Offsets are applied on top of that stable base.
-
-        Args:
-            pan_deg:  Yaw offset in degrees.  + = pan left,  - = pan right.
-            tilt_deg: Pitch offset in degrees. + = tilt down, - = tilt up.
-            roll_deg: Roll offset in degrees.  + = clockwise (from behind).
-        """
+        """Adjust gimbal pan only. Tilt and roll are locked to -120° and 0°."""
         self._gimbal_pan = np.deg2rad(pan_deg)
-        self._gimbal_tilt = np.deg2rad(tilt_deg)
-        self._gimbal_roll = np.deg2rad(roll_deg)
+        # tilt and roll are fixed — _GIMBAL_TILT_RAD / _GIMBAL_ROLL_RAD
 
     def get_gimbal(self) -> dict:
         return {
             "pan_deg": float(np.rad2deg(self._gimbal_pan)),
-            "tilt_deg": float(np.rad2deg(self._gimbal_tilt)),
-            "roll_deg": float(np.rad2deg(self._gimbal_roll)),
+            "tilt_deg": float(np.rad2deg(_GIMBAL_TILT_RAD)),
+            "roll_deg": float(np.rad2deg(_GIMBAL_ROLL_RAD)),
         }
 
     # ── State queries ─────────────────────────────────────────────────────────────
@@ -340,10 +331,10 @@ class UAV:
         cy, sy = np.cos(yaw), np.sin(yaw)
 
         # tilt > 0 = nose down: negate to get rotation angle for Ry
-        t = -self._gimbal_tilt
+        t = -_GIMBAL_TILT_RAD
         ct, st = np.cos(t), np.sin(t)
 
-        r = self._gimbal_roll
+        r = _GIMBAL_ROLL_RAD
         cr, sr = np.cos(r), np.sin(r)
 
         Rz = np.array([[cy, -sy, 0.0], [sy,  cy, 0.0], [0.0, 0.0, 1.0]])

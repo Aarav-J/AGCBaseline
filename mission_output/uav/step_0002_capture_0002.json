@@ -6,485 +6,233 @@
   "map_metadata": {
     "resolution_m_per_cell": 0.5,
     "bounds": {
-      "min_x": -182.5,
+      "min_x": -91.5,
       "min_y": -25.0,
-      "max_x": 199.5,
-      "max_y": 84.0,
-      "width_cells": 764,
-      "height_cells": 218,
+      "max_x": 25.0,
+      "max_y": 54.5,
+      "width_cells": 233,
+      "height_cells": 159,
       "resolution_m_per_cell": 0.5
     },
-    "num_active_cells": 24,
-    "num_objects": 24,
+    "num_active_cells": 10,
+    "num_objects": 10,
     "confidence_threshold_used": 0.05
   },
   "robot": {
     "trajectory_so_far": [
       {
         "capture_id": 1,
-        "x": -4.567013434098044e-12,
+        "x": -4.444444812179427e-12,
         "y": 5.0,
-        "yaw_rad": -0.0005457108511580366,
-        "yaw_deg": -0.03126692860584735
+        "yaw_rad": -0.0005680704007545732,
+        "yaw_deg": -0.03254803642954234
       },
       {
         "capture_id": 2,
-        "x": -4.566125255678344e-12,
+        "x": -4.444444812179427e-12,
         "y": 5.0,
-        "yaw_rad": -0.0005437931732583754,
-        "yaw_deg": -0.031157053755731252
+        "yaw_rad": -0.0005680704007545732,
+        "yaw_deg": -0.03254803642954234
       }
     ],
     "current_pose": {
       "capture_id": 2,
-      "x": -4.566125255678344e-12,
+      "x": -4.444444812179427e-12,
       "y": 5.0,
-      "yaw_rad": -0.0005437931732583754,
-      "yaw_deg": -0.031157053755731252
+      "yaw_rad": -0.0005680704007545732,
+      "yaw_deg": -0.03254803642954234
     }
   },
   "scene_statistics": {
     "class_histogram": {
-      "unknown": 9,
-      "structure": 11,
-      "road": 4
+      "structure": 4,
+      "unknown": 4,
+      "road": 2
     }
   },
   "objects": [
     {
       "label": "road",
-      "x": 16.75,
-      "y": -9.25,
-      "confidence": 0.6268110275268555,
-      "grid_idx_x": 398,
-      "grid_idx_y": 31,
-      "distance_to_robot": 21.991475621252725
+      "x": -7.75,
+      "y": -8.75,
+      "confidence": 0.7614115476608276,
+      "grid_idx_x": 167,
+      "grid_idx_y": 32,
+      "distance_to_robot": 15.783694117662414
     },
     {
       "label": "road",
-      "x": -7.25,
-      "y": -9.25,
-      "confidence": 0.5234231948852539,
-      "grid_idx_x": 350,
-      "grid_idx_y": 31,
-      "distance_to_robot": 15.98827695531741
+      "x": -0.75,
+      "y": -8.75,
+      "confidence": 0.7105445861816406,
+      "grid_idx_x": 181,
+      "grid_idx_y": 32,
+      "distance_to_robot": 13.77043935392017
     },
     {
       "label": "structure",
-      "x": 50.25,
-      "y": 9.25,
-      "confidence": 0.47358906269073486,
-      "grid_idx_x": 465,
-      "grid_idx_y": 68,
-      "distance_to_robot": 50.42940610398321
-    },
-    {
-      "label": "road",
-      "x": 0.25,
-      "y": -9.25,
-      "confidence": 0.4600154459476471,
-      "grid_idx_x": 365,
-      "grid_idx_y": 31,
-      "distance_to_robot": 14.252192813739304
-    },
-    {
-      "label": "road",
-      "x": 16.25,
-      "y": -9.25,
-      "confidence": 0.4550594687461853,
-      "grid_idx_x": 397,
-      "grid_idx_y": 31,
-      "distance_to_robot": 21.613074746554418
+      "x": -0.75,
+      "y": 38.75,
+      "confidence": 0.6576328277587891,
+      "grid_idx_x": 181,
+      "grid_idx_y": 127,
+      "distance_to_robot": 33.7583323047806
     },
     {
       "label": "structure",
-      "x": 6.25,
-      "y": 31.25,
-      "confidence": 0.3973894417285919,
-      "grid_idx_x": 377,
-      "grid_idx_y": 112,
-      "distance_to_robot": 26.983791431154685
+      "x": -61.75,
+      "y": 7.75,
+      "confidence": 0.600784420967102,
+      "grid_idx_x": 59,
+      "grid_idx_y": 65,
+      "distance_to_robot": 61.811204485913805
     },
     {
       "label": "structure",
-      "x": 95.25,
-      "y": 31.75,
-      "confidence": 0.39710408449172974,
-      "grid_idx_x": 555,
-      "grid_idx_y": 113,
-      "distance_to_robot": 98.93495337847423
+      "x": -74.25,
+      "y": 29.75,
+      "confidence": 0.5883540511131287,
+      "grid_idx_x": 34,
+      "grid_idx_y": 109,
+      "distance_to_robot": 78.26637208916317
     },
     {
       "label": "structure",
-      "x": -61.25,
-      "y": 5.25,
-      "confidence": 0.3655094802379608,
-      "grid_idx_x": 242,
-      "grid_idx_y": 60,
-      "distance_to_robot": 61.25051020195212
-    },
-    {
-      "label": "structure",
-      "x": 44.75,
-      "y": 5.25,
-      "confidence": 0.3645036518573761,
-      "grid_idx_x": 454,
-      "grid_idx_y": 60,
-      "distance_to_robot": 44.75069831857832
-    },
-    {
-      "label": "structure",
-      "x": 57.75,
-      "y": 25.75,
-      "confidence": 0.33164018392562866,
-      "grid_idx_x": 480,
-      "grid_idx_y": 101,
-      "distance_to_robot": 61.364688543172186
-    },
-    {
-      "label": "structure",
-      "x": -72.25,
-      "y": 25.75,
-      "confidence": 0.32716888189315796,
-      "grid_idx_x": 220,
-      "grid_idx_y": 101,
-      "distance_to_robot": 75.17063921505085
-    },
-    {
-      "label": "structure",
-      "x": 107.75,
-      "y": 48.25,
-      "confidence": 0.3185291886329651,
-      "grid_idx_x": 580,
-      "grid_idx_y": 146,
-      "distance_to_robot": 116.10609372466624
-    },
-    {
-      "label": "structure",
-      "x": -86.75,
-      "y": 48.25,
-      "confidence": 0.3168815076351166,
-      "grid_idx_x": 191,
-      "grid_idx_y": 146,
-      "distance_to_robot": 96.93361130175234
-    },
-    {
-      "label": "structure",
-      "x": -24.75,
-      "y": 9.25,
-      "confidence": 0.2731562554836273,
-      "grid_idx_x": 315,
-      "grid_idx_y": 68,
-      "distance_to_robot": 25.11224800769087
-    },
-    {
-      "label": "structure",
-      "x": -25.25,
-      "y": 9.25,
-      "confidence": 0.25865471363067627,
-      "grid_idx_x": 314,
-      "grid_idx_y": 68,
-      "distance_to_robot": 25.60517525813423
-    },
-    {
-      "label": "unknown",
-      "x": 32.75,
-      "y": -0.75,
-      "confidence": 0.2427099198102951,
-      "grid_idx_x": 430,
-      "grid_idx_y": 48,
-      "distance_to_robot": 33.25093983634597
-    },
-    {
-      "label": "unknown",
-      "x": 1.75,
-      "y": -0.75,
-      "confidence": 0.23816701769828796,
-      "grid_idx_x": 368,
-      "grid_idx_y": 48,
-      "distance_to_robot": 6.010407640086983
-    },
-    {
-      "label": "unknown",
-      "x": 199.25,
-      "y": 83.75,
-      "confidence": 0.2135208398103714,
-      "grid_idx_x": 763,
-      "grid_idx_y": 217,
-      "distance_to_robot": 214.2478121241891
-    },
-    {
-      "label": "unknown",
-      "x": -182.25,
-      "y": 83.75,
-      "confidence": 0.21164581179618835,
+      "x": -91.25,
+      "y": 54.25,
+      "confidence": 0.5404524803161621,
       "grid_idx_x": 0,
-      "grid_idx_y": 217,
-      "distance_to_robot": 198.53620576609782
+      "grid_idx_y": 158,
+      "distance_to_robot": 103.6924539202308
     },
     {
       "label": "unknown",
-      "x": -43.75,
-      "y": 21.75,
-      "confidence": 0.20839065313339233,
-      "grid_idx_x": 277,
-      "grid_idx_y": 93,
-      "distance_to_robot": 46.84682486572169
+      "x": -27.25,
+      "y": 12.25,
+      "confidence": 0.5180726051330566,
+      "grid_idx_x": 128,
+      "grid_idx_y": 74,
+      "distance_to_robot": 28.19796091918275
     },
     {
       "label": "unknown",
-      "x": -18.25,
-      "y": 3.75,
-      "confidence": 0.20412670075893402,
-      "grid_idx_x": 328,
-      "grid_idx_y": 57,
-      "distance_to_robot": 18.292758129922163
+      "x": -1.25,
+      "y": 1.25,
+      "confidence": 0.43364694714546204,
+      "grid_idx_x": 180,
+      "grid_idx_y": 52,
+      "distance_to_robot": 3.9528470752090685
     },
     {
       "label": "unknown",
-      "x": 41.75,
-      "y": 3.75,
-      "confidence": 0.20374184846878052,
-      "grid_idx_x": 448,
-      "grid_idx_y": 57,
-      "distance_to_robot": 41.76870838319497
+      "x": -26.75,
+      "y": 12.25,
+      "confidence": 0.4328553080558777,
+      "grid_idx_x": 129,
+      "grid_idx_y": 74,
+      "distance_to_robot": 27.71506810382688
     },
     {
       "label": "unknown",
-      "x": 28.25,
-      "y": -3.25,
-      "confidence": 0.2015048861503601,
-      "grid_idx_x": 421,
-      "grid_idx_y": 43,
-      "distance_to_robot": 29.430001698950985
-    },
-    {
-      "label": "unknown",
-      "x": -15.25,
-      "y": -9.25,
-      "confidence": 0.20149752497673035,
-      "grid_idx_x": 334,
-      "grid_idx_y": 31,
-      "distance_to_robot": 20.871631464738464
+      "x": -41.75,
+      "y": -1.75,
+      "confidence": 0.41966813802719116,
+      "grid_idx_x": 99,
+      "grid_idx_y": 46,
+      "distance_to_robot": 42.29213874941333
     }
   ],
   "active_cells": [
     {
       "grid_idx_x": 0,
-      "grid_idx_y": 217,
-      "world_x": -182.25,
-      "world_y": 83.75,
-      "confidence": 0.21164581179618835,
+      "grid_idx_y": 158,
+      "world_x": -91.25,
+      "world_y": 54.25,
+      "confidence": 0.5404524803161621,
+      "class_id": 4,
+      "label": "structure"
+    },
+    {
+      "grid_idx_x": 34,
+      "grid_idx_y": 109,
+      "world_x": -74.25,
+      "world_y": 29.75,
+      "confidence": 0.5883540511131287,
+      "class_id": 4,
+      "label": "structure"
+    },
+    {
+      "grid_idx_x": 59,
+      "grid_idx_y": 65,
+      "world_x": -61.75,
+      "world_y": 7.75,
+      "confidence": 0.600784420967102,
+      "class_id": 4,
+      "label": "structure"
+    },
+    {
+      "grid_idx_x": 99,
+      "grid_idx_y": 46,
+      "world_x": -41.75,
+      "world_y": -1.75,
+      "confidence": 0.41966813802719116,
       "class_id": 0,
       "label": "unknown"
     },
     {
-      "grid_idx_x": 191,
-      "grid_idx_y": 146,
-      "world_x": -86.75,
-      "world_y": 48.25,
-      "confidence": 0.3168815076351166,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 220,
-      "grid_idx_y": 101,
-      "world_x": -72.25,
-      "world_y": 25.75,
-      "confidence": 0.32716888189315796,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 242,
-      "grid_idx_y": 60,
-      "world_x": -61.25,
-      "world_y": 5.25,
-      "confidence": 0.3655094802379608,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 277,
-      "grid_idx_y": 93,
-      "world_x": -43.75,
-      "world_y": 21.75,
-      "confidence": 0.20839065313339233,
+      "grid_idx_x": 128,
+      "grid_idx_y": 74,
+      "world_x": -27.25,
+      "world_y": 12.25,
+      "confidence": 0.5180726051330566,
       "class_id": 0,
       "label": "unknown"
     },
     {
-      "grid_idx_x": 314,
-      "grid_idx_y": 68,
-      "world_x": -25.25,
-      "world_y": 9.25,
-      "confidence": 0.25865471363067627,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 315,
-      "grid_idx_y": 68,
-      "world_x": -24.75,
-      "world_y": 9.25,
-      "confidence": 0.2731562554836273,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 328,
-      "grid_idx_y": 57,
-      "world_x": -18.25,
-      "world_y": 3.75,
-      "confidence": 0.20412670075893402,
+      "grid_idx_x": 129,
+      "grid_idx_y": 74,
+      "world_x": -26.75,
+      "world_y": 12.25,
+      "confidence": 0.4328553080558777,
       "class_id": 0,
       "label": "unknown"
     },
     {
-      "grid_idx_x": 334,
-      "grid_idx_y": 31,
-      "world_x": -15.25,
-      "world_y": -9.25,
-      "confidence": 0.20149752497673035,
-      "class_id": 0,
-      "label": "unknown"
-    },
-    {
-      "grid_idx_x": 350,
-      "grid_idx_y": 31,
-      "world_x": -7.25,
-      "world_y": -9.25,
-      "confidence": 0.5234231948852539,
+      "grid_idx_x": 167,
+      "grid_idx_y": 32,
+      "world_x": -7.75,
+      "world_y": -8.75,
+      "confidence": 0.7614115476608276,
       "class_id": 6,
       "label": "road"
     },
     {
-      "grid_idx_x": 365,
-      "grid_idx_y": 31,
-      "world_x": 0.25,
-      "world_y": -9.25,
-      "confidence": 0.4600154459476471,
+      "grid_idx_x": 180,
+      "grid_idx_y": 52,
+      "world_x": -1.25,
+      "world_y": 1.25,
+      "confidence": 0.43364694714546204,
+      "class_id": 0,
+      "label": "unknown"
+    },
+    {
+      "grid_idx_x": 181,
+      "grid_idx_y": 32,
+      "world_x": -0.75,
+      "world_y": -8.75,
+      "confidence": 0.7105445861816406,
       "class_id": 6,
       "label": "road"
     },
     {
-      "grid_idx_x": 368,
-      "grid_idx_y": 48,
-      "world_x": 1.75,
-      "world_y": -0.75,
-      "confidence": 0.23816701769828796,
-      "class_id": 0,
-      "label": "unknown"
-    },
-    {
-      "grid_idx_x": 377,
-      "grid_idx_y": 112,
-      "world_x": 6.25,
-      "world_y": 31.25,
-      "confidence": 0.3973894417285919,
+      "grid_idx_x": 181,
+      "grid_idx_y": 127,
+      "world_x": -0.75,
+      "world_y": 38.75,
+      "confidence": 0.6576328277587891,
       "class_id": 4,
       "label": "structure"
-    },
-    {
-      "grid_idx_x": 397,
-      "grid_idx_y": 31,
-      "world_x": 16.25,
-      "world_y": -9.25,
-      "confidence": 0.4550594687461853,
-      "class_id": 6,
-      "label": "road"
-    },
-    {
-      "grid_idx_x": 398,
-      "grid_idx_y": 31,
-      "world_x": 16.75,
-      "world_y": -9.25,
-      "confidence": 0.6268110275268555,
-      "class_id": 6,
-      "label": "road"
-    },
-    {
-      "grid_idx_x": 421,
-      "grid_idx_y": 43,
-      "world_x": 28.25,
-      "world_y": -3.25,
-      "confidence": 0.2015048861503601,
-      "class_id": 0,
-      "label": "unknown"
-    },
-    {
-      "grid_idx_x": 430,
-      "grid_idx_y": 48,
-      "world_x": 32.75,
-      "world_y": -0.75,
-      "confidence": 0.2427099198102951,
-      "class_id": 0,
-      "label": "unknown"
-    },
-    {
-      "grid_idx_x": 448,
-      "grid_idx_y": 57,
-      "world_x": 41.75,
-      "world_y": 3.75,
-      "confidence": 0.20374184846878052,
-      "class_id": 0,
-      "label": "unknown"
-    },
-    {
-      "grid_idx_x": 454,
-      "grid_idx_y": 60,
-      "world_x": 44.75,
-      "world_y": 5.25,
-      "confidence": 0.3645036518573761,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 465,
-      "grid_idx_y": 68,
-      "world_x": 50.25,
-      "world_y": 9.25,
-      "confidence": 0.47358906269073486,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 480,
-      "grid_idx_y": 101,
-      "world_x": 57.75,
-      "world_y": 25.75,
-      "confidence": 0.33164018392562866,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 555,
-      "grid_idx_y": 113,
-      "world_x": 95.25,
-      "world_y": 31.75,
-      "confidence": 0.39710408449172974,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 580,
-      "grid_idx_y": 146,
-      "world_x": 107.75,
-      "world_y": 48.25,
-      "confidence": 0.3185291886329651,
-      "class_id": 4,
-      "label": "structure"
-    },
-    {
-      "grid_idx_x": 763,
-      "grid_idx_y": 217,
-      "world_x": 199.25,
-      "world_y": 83.75,
-      "confidence": 0.2135208398103714,
-      "class_id": 0,
-      "label": "unknown"
     }
   ],
-  "summary_text": "Robot is currently at x=-0.00, y=5.00, yaw=-0.00 rad. Map contains 24 active semantic cells/objects. Class distribution: 11 structure, 9 unknown, 4 road. Most relevant nearby/high-confidence objects: road at (16.75, -9.25) conf=0.63 dist=21.99m; road at (-7.25, -9.25) conf=0.52 dist=15.99m; structure at (50.25, 9.25) conf=0.47 dist=50.43m; road at (0.25, -9.25) conf=0.46 dist=14.25m; road at (16.25, -9.25) conf=0.46 dist=21.61m; structure at (6.25, 31.25) conf=0.40 dist=26.98m; structure at (95.25, 31.75) conf=0.40 dist=98.93m; structure at (-61.25, 5.25) conf=0.37 dist=61.25m."
+  "summary_text": "Robot is currently at x=-0.00, y=5.00, yaw=-0.00 rad. Map contains 10 active semantic cells/objects. Class distribution: 4 structure, 4 unknown, 2 road. Most relevant nearby/high-confidence objects: road at (-7.75, -8.75) conf=0.76 dist=15.78m; road at (-0.75, -8.75) conf=0.71 dist=13.77m; structure at (-0.75, 38.75) conf=0.66 dist=33.76m; structure at (-61.75, 7.75) conf=0.60 dist=61.81m; structure at (-74.25, 29.75) conf=0.59 dist=78.27m; structure at (-91.25, 54.25) conf=0.54 dist=103.69m; unknown at (-27.25, 12.25) conf=0.52 dist=28.20m; unknown at (-1.25, 1.25) conf=0.43 dist=3.95m."
 }

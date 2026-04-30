@@ -22,7 +22,6 @@ Demo sequence (overridable via --no-demo):
 """
 
 import argparse
-import random
 import sys
 
 # ── Args must all be declared before parse_known_args ────────────────────────
@@ -70,17 +69,16 @@ env_prim.GetReferences().AddReference(
     assets_root_path + "/Isaac/Environments/Outdoor/Rivermark/rivermark.usd"
 )
 
-# ── Spawn person at a random location within a 50×50 m square ─────────────────
-# Square is offset from the robot spawn so the person is a meaningful search target.
-_person_x = random.uniform(10.0, 60.0)
-_person_y = random.uniform(-25.0, 25.0)
+# ── Spawn person near origin ───────────────────────────────────────────────────
 person_prim = define_prim("/World/Person", "Xform")
 person_prim.GetReferences().AddReference(
-    assets_root_path + "/People/Characters/biped_demo/biped_demo_meters.usd"
+    assets_root_path + "/Isaac/People/Characters/biped_demo/biped_demo_meters.usd"
 )
-UsdGeom.XformCommonAPI(person_prim).SetTranslate(Gf.Vec3d(_person_x, _person_y, 0.0))
-print(f"[HCRA] Person spawned at ({_person_x:.1f}, {_person_y:.1f})")
-print(f"[HCRA] Mission hint: 'Find the person at approximately ({_person_x:.1f}, {_person_y:.1f})'")
+_person_xformable = UsdGeom.Xformable(person_prim)
+_person_xformable.ClearXformOpOrder()
+_person_xformable.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(19.29, -14.93, 5.74))
+_person_xformable.AddRotateXYZOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(86.25, 5.147, -77.36))
+print("[HCRA] Person spawned at (19.29, -14.93, 5.74) rot (86.25, 5.147, -77.36) deg XYZ")
 # ──────────────────────────────────────────────────────────────────────────────
 
 # ── Robots (constructed before world.reset; NOT initialized yet) ──────────────
