@@ -8,10 +8,10 @@
     "bounds": {
       "min_x": -25.0,
       "min_y": -25.0,
-      "max_x": 156.0,
-      "max_y": 30.0,
-      "width_cells": 362,
-      "height_cells": 110,
+      "max_x": 120.5,
+      "max_y": 25.0,
+      "width_cells": 291,
+      "height_cells": 100,
       "resolution_m_per_cell": 0.5
     },
     "num_active_cells": 3,
@@ -22,97 +22,96 @@
     "trajectory_so_far": [
       {
         "capture_id": 1,
-        "x": 20.07608413696289,
-        "y": 20.049692153930664,
-        "yaw_rad": -2.3551294419478546,
-        "yaw_deg": -134.9389772306129
+        "x": 12.221290588378906,
+        "y": 14.573750495910645,
+        "yaw_rad": 0.0017365628575455204,
+        "yaw_deg": 0.09949772259653632
       },
       {
         "capture_id": 2,
-        "x": 19.98267936706543,
-        "y": 19.985776901245117,
-        "yaw_rad": -0.7852839801009761,
-        "yaw_deg": -44.993457779021256
+        "x": 16.037689208984375,
+        "y": 17.401382446289062,
+        "yaw_rad": -0.0006483617487106468,
+        "yaw_deg": -0.03714839179884171
       },
       {
         "capture_id": 3,
-        "x": 80.0301284790039,
-        "y": 19.999975204467773,
-        "yaw_rad": -2.3557568861817413,
-        "yaw_deg": -134.97492713709443
+        "x": 19.278507232666016,
+        "y": 19.669591903686523,
+        "yaw_rad": -0.03244986859341305,
+        "yaw_deg": -1.8592405161566887
       }
     ],
     "current_pose": {
       "capture_id": 3,
-      "x": 80.0301284790039,
-      "y": 19.999975204467773,
-      "yaw_rad": -2.3557568861817413,
-      "yaw_deg": -134.97492713709443
+      "x": 19.278507232666016,
+      "y": 19.669591903686523,
+      "yaw_rad": -0.03244986859341305,
+      "yaw_deg": -1.8592405161566887
     }
   },
   "scene_statistics": {
     "class_histogram": {
-      "unknown": 1,
-      "church": 2
+      "vehicle": 3
     }
   },
   "objects": [
     {
-      "label": "church",
-      "x": 93.25,
-      "y": 29.75,
-      "confidence": 0.4297136068344116,
-      "grid_idx_x": 236,
-      "grid_idx_y": 109,
-      "distance_to_robot": 16.426441688483138
+      "label": "vehicle",
+      "x": 112.75,
+      "y": -9.25,
+      "confidence": 0.2866913378238678,
+      "grid_idx_x": 275,
+      "grid_idx_y": 31,
+      "distance_to_robot": 97.84305164920778
     },
     {
-      "label": "church",
-      "x": 155.75,
-      "y": -0.25,
-      "confidence": 0.39047855138778687,
-      "grid_idx_x": 361,
-      "grid_idx_y": 49,
-      "distance_to_robot": 78.3808678118437
+      "label": "vehicle",
+      "x": 105.25,
+      "y": -9.75,
+      "confidence": 0.28032028675079346,
+      "grid_idx_x": 260,
+      "grid_idx_y": 30,
+      "distance_to_robot": 90.86588995009743
     },
     {
-      "label": "unknown",
-      "x": 47.75,
-      "y": 14.75,
-      "confidence": 0.22201603651046753,
-      "grid_idx_x": 145,
-      "grid_idx_y": 79,
-      "distance_to_robot": 32.70426477186921
+      "label": "vehicle",
+      "x": 120.25,
+      "y": -11.25,
+      "confidence": 0.2682253122329712,
+      "grid_idx_x": 290,
+      "grid_idx_y": 27,
+      "distance_to_robot": 105.59954315788633
     }
   ],
   "active_cells": [
     {
-      "grid_idx_x": 145,
-      "grid_idx_y": 79,
-      "world_x": 47.75,
-      "world_y": 14.75,
-      "confidence": 0.22201603651046753,
-      "class_id": 0,
-      "label": "unknown"
+      "grid_idx_x": 260,
+      "grid_idx_y": 30,
+      "world_x": 105.25,
+      "world_y": -9.75,
+      "confidence": 0.28032028675079346,
+      "class_id": 5,
+      "label": "vehicle"
     },
     {
-      "grid_idx_x": 236,
-      "grid_idx_y": 109,
-      "world_x": 93.25,
-      "world_y": 29.75,
-      "confidence": 0.4297136068344116,
-      "class_id": 1,
-      "label": "church"
+      "grid_idx_x": 275,
+      "grid_idx_y": 31,
+      "world_x": 112.75,
+      "world_y": -9.25,
+      "confidence": 0.2866913378238678,
+      "class_id": 5,
+      "label": "vehicle"
     },
     {
-      "grid_idx_x": 361,
-      "grid_idx_y": 49,
-      "world_x": 155.75,
-      "world_y": -0.25,
-      "confidence": 0.39047855138778687,
-      "class_id": 1,
-      "label": "church"
+      "grid_idx_x": 290,
+      "grid_idx_y": 27,
+      "world_x": 120.25,
+      "world_y": -11.25,
+      "confidence": 0.2682253122329712,
+      "class_id": 5,
+      "label": "vehicle"
     }
   ],
-  "summary_text": "Robot is currently at x=80.03, y=20.00, yaw=-2.36 rad. Map contains 3 active semantic cells/objects. Class distribution: 2 church, 1 unknown. Most relevant nearby/high-confidence objects: church at (93.25, 29.75) conf=0.43 dist=16.43m; church at (155.75, -0.25) conf=0.39 dist=78.38m; unknown at (47.75, 14.75) conf=0.22 dist=32.70m."
+  "summary_text": "Robot is currently at x=19.28, y=19.67, yaw=-0.03 rad. Map contains 3 active semantic cells/objects. Class distribution: 3 vehicle. Most relevant nearby/high-confidence objects: vehicle at (112.75, -9.25) conf=0.29 dist=97.84m; vehicle at (105.25, -9.75) conf=0.28 dist=90.87m; vehicle at (120.25, -11.25) conf=0.27 dist=105.60m."
 }

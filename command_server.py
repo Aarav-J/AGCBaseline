@@ -132,6 +132,22 @@ def _dispatch(api, msg: dict):
         pos, quat = api.get_camera_pose(msg["agent"])
         return {"position": pos.tolist(), "orientation_quat": quat.tolist()}
 
+    if cmd == "get_camera_snapshot":
+        # Atomic read: all sensor data captured in one handler call to minimise
+        # inter-read time while physics runs in a separate thread.
+        agent     = msg["agent"]
+        frame     = api.get_camera_frame(agent)
+        depth     = api.get_depth_frame(agent)
+        cam_pos, cam_quat   = api.get_camera_pose(agent)
+        robot_pos, _robot_q = api.get_pose(agent)
+        return {
+            "rgb":       frame.tolist()     if frame     is not None else None,
+            "depth":     depth.tolist()     if depth     is not None else None,
+            "cam_pos":   cam_pos.tolist(),
+            "cam_quat":  cam_quat.tolist(),
+            "robot_pos": robot_pos.tolist(),
+        }
+
     if cmd == "set_ugv_heading":
         api.set_ugv_heading(float(msg["heading_deg"]))
         return None

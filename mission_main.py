@@ -192,15 +192,36 @@ def main():
         name="done-monitor",
     ).start()
 
-    # ── Wait for completion ───────────────────────────────────────────────────
+    # ── Live viewer (blocks in main thread until done/closed) ─────────────────
+    uav_dir = next(
+        (a.output_dir for a in registry.agents if a.sim_id == "uav"),
+        os.path.join(args.output_dir, "uav"),
+    )
+    ugv_dir = next(
+        (a.output_dir for a in registry.agents if a.sim_id == "ugv"),
+        os.path.join(args.output_dir, "ugv"),
+    )
+
     try:
-        while not stop_event.is_set():
-            if all(p.poll() is not None for p in procs.values()):
-                print("\n[Main] All agent processes exited.")
-                break
-            time.sleep(1.0)
+        from mission_viewer import run_viewer_loop
+        run_viewer_loop(
+            uav_dir=uav_dir,
+            ugv_dir=ugv_dir,
+            stop_event=stop_event,
+            procs=procs,
+        )
     except KeyboardInterrupt:
         print("\n[Main] Interrupted.")
+    except ImportError as e:
+        print(f"[Main] Viewer unavailable ({e}). Waiting for agents…")
+        try:
+            while not stop_event.is_set():
+                if all(p.poll() is not None for p in procs.values()):
+                    print("\n[Main] All agent processes exited.")
+                    break
+                time.sleep(1.0)
+        except KeyboardInterrupt:
+            print("\n[Main] Interrupted.")
     finally:
         stop_event.set()
         for agent_id, proc in procs.items():

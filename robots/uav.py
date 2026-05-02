@@ -328,11 +328,16 @@ class UAV:
         uav_yaw = np.arctan2(R_uav[1, 0], R_uav[0, 0])
 
         yaw = uav_yaw + self._gimbal_pan
-        cy, sy = np.cos(yaw), np.sin(yaw)
 
         # tilt > 0 = nose down: negate to get rotation angle for Ry
         t = -_GIMBAL_TILT_RAD
         ct, st = np.cos(t), np.sin(t)
+
+        # Ry(t) with t > π/2 flips the horizontal look component 180° (cos(t) < 0).
+        # Add π to compensate so the camera faces the intended yaw direction.
+        if t > np.pi / 2:
+            yaw += np.pi
+        cy, sy = np.cos(yaw), np.sin(yaw)
 
         r = _GIMBAL_ROLL_RAD
         cr, sr = np.cos(r), np.sin(r)

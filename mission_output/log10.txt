@@ -1,0 +1,149 @@
+(.venv) mihir@spark-12b1:~/Data/hcra$ python3 /home/mihir/Data/hcra/mission_main.py --goal "Go to the church" --model openai --sog-interval 10
+[Main] Registry created:
+Registry — 2 agent(s):
+  hawk       [uav] port=5561 host=localhost aerial
+  tracker    [ugv] port=5562 host=localhost ground
+[Main] Registry saved → /tmp/hcra_registry_1777699399.json
+[Main] Commander PUB bound on :5559
+[Main] Done PULL bound on      :5560
+[Main] Spawning HAWK…
+[Main] Spawning TRACKER…
+
+[Main] 2 agent(s) running. Type messages to broadcast. Ctrl+C to stop.
+
+[Main] Commander ready — type messages to broadcast to all agents.
+[TRACKER] [TRACKER] Registry loaded — sim_id=ugv  peers=['hawk']  done_port=5560
+[TRACKER] [FrameProcessor] Loading GDINO on cuda...
+[HAWK] [HAWK] Registry loaded — sim_id=uav  peers=['tracker']  done_port=5560
+[HAWK] [FrameProcessor] Loading GDINO on cuda...
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 14812.10it/s]
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 15052.18it/s]
+[HAWK] [FrameProcessor] Ready.
+[HAWK] [Perception/uav] Started.
+[HAWK] [HAWK] Initial scan...
+[TRACKER] [FrameProcessor] Ready.
+[TRACKER] [Perception/ugv] Started.
+[TRACKER] [TRACKER] Initial scan...
+[HAWK] [HAWK] Using model: openai
+[HAWK] [HAWK] Agent loop started. Goal: Go to the church
+[TRACKER] [TRACKER] Using model: openai
+[TRACKER] [TRACKER] Agent loop started. Goal: Go to the church
+[HAWK] [HAWK][0] → coverage_waypoint()
+[HAWK] [HAWK][0] ← [COVERAGE] Next: (20.0,20.0) dist=25m. 16 waypoints remaining. Use direct_move() to go there.
+[TRACKER] [TRACKER][0] → coverage_waypoint()
+[TRACKER] [TRACKER][0] ← [COVERAGE] Next: (20.0,20.0) dist=27m. 16 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][1] → direct_move(target_x=20.0, target_y=20.0)
+[TRACKER] [TRACKER][1] → direct_move(target_x=20.0, target_y=20.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][1] ← [DIRECT] → (20.0,20.0). Final: (21.5,21.0). ARRIVED.
+[HAWK] [HAWK][2] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][2] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: tree@(12,12) conf=0.30; tree@(31,19) conf=0.30; vehicle@(51,-2) conf=0.38; vehicle@(1
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][3] → broadcast(message="Sweep at (21.5,21.0): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(105,-10) c=0.28; vehicle@(113,-9) c=0.29; vehicle@(120,-11) c=0.27.")
+[HAWK] [HAWK][3] ← [BROADCAST] full → Sweep at (21.5,21.0): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(105,
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][4] → coverage_waypoint()
+[HAWK] [HAWK][4] ← [COVERAGE] Next: (80.0,20.0) dist=59m. 15 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][5] → direct_move(target_x=80.0, target_y=20.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [SOG/ugv] Dropped unmapped label(s): ['']
+[TRACKER] [Perception/ugv] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][5] ← [DIRECT] → (80.0,20.0). Final: (81.6,20.0). ARRIVED.
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][6] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][6] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: vehicle@(121,-8) conf=0.38; vehicle@(122,-8) conf=0.55; vehicle@(122,-6) conf=0.37; v
+[HAWK] [SOG/uav] Dropped unmapped label(s): ['']
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][1] ← [DIRECT] → (20.0,20.0). Final: (19.4,19.4). TIMEOUT after 81s.
+[HAWK] [HAWK][7] → broadcast(message="Sweep at (81.6,20.0): vehicle@(121,-8) c=0.38; vehicle@(122,-8) c=0.55; vehicle@(122,-6) c=0.37; vehicle@(128,-6) c=0.36; vehicle@(138,-9) c=0.38; vehicle@(141,-7) c=0.38.")
+[HAWK] [HAWK][7] ← [BROADCAST] full → Sweep at (81.6,20.0): vehicle@(121,-8) c=0.38; vehicle@(122,-8) c=0.55; vehicle@(122,-6) c=0.37; vehi
+[HAWK] [HAWK] ← [TRACKER]: [POSITION] tracker at (19.4,19.4)
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (21.5,21.0)
+[TRACKER] [TRACKER] ← [HAWK]: Sweep at (21.5,21.0): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) 
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (81.6,20.0)
+[TRACKER] [TRACKER] ← [HAWK]: Sweep at (81.6,20.0): vehicle@(121,-8) c=0.38; vehicle@(122,-8) c=0.55; vehicle@
+[HAWK] [HAWK][8] → coverage_waypoint()
+[HAWK] [HAWK][8] ← [COVERAGE] Next: (80.0,80.0) dist=60m. 14 waypoints remaining. Use direct_move() to go there.
+[TRACKER] [TRACKER][2] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][9] → direct_move(target_x=80.0, target_y=80.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][2] ← [SWEEP] 8 headings scanned.
+[TRACKER]   NEW: tree@(12,12) conf=0.30; tree@(31,19) conf=0.30; vehicle@(51,-2) conf=0.38; vehicle@(1
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][3] → broadcast(message="Sweep at (19.4,19.4): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(105,-10) c=0.28; vehicle@(113,-9) c=0.29; vehicle@(120,-11) c=0.27.")
+[TRACKER] [TRACKER][3] ← [BROADCAST] full → Sweep at (19.4,19.4): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(105,
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][4] → get_next_frontier(goal_hint="church")
+[TRACKER] [TRACKER][4] ← [FRONTIER] Next target: (82.5,22.5) dist=63m. explored=74 cells, frontiers=45, coverage=0.5%. Use direct_move() to go th
+[TRACKER] [TRACKER][5] → direct_move(target_x=82.5, target_y=22.5)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][9] ← [DIRECT] → (80.0,80.0). Final: (80.0,79.3). ARRIVED.
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK] ← [TRACKER]: Sweep at (19.4,19.4): tree@(12,12) c=0.30; tree@(31,19) c=0.30; vehicle@(51,-2) 
+[HAWK] [HAWK][10] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][10] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: tree@(12,12) conf=0.30; vehicle@(51,-2) conf=0.38; vehicle@(113,-9) conf=0.29; vehicl
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][11] → broadcast(message="Sweep at (80.0,79.3): tree@(12,12) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(113,-9) c=0.29; vehicle@(120,-11) c=0.27; vehicle@(142,31) c=0.38; vehicle@(202,-31) c=0.49.")
+[HAWK] [HAWK][11] ← [BROADCAST] full → Sweep at (80.0,79.3): tree@(12,12) c=0.30; vehicle@(51,-2) c=0.38; vehicle@(113,-9) c=0.29; vehicle@(
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][12] → get_next_frontier(goal_hint="church")
+[HAWK] [HAWK][12] ← [FRONTIER] Next target: (54.6,35.4) dist=51m. explored=234 cells, frontiers=90, coverage=1.6%. Use direct_move() to go t
+[HAWK] [HAWK][13] → direct_move(target_x=54.6, target_y=35.4)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [SOG/uav] Dropped unmapped label(s): ['']
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][13] ← [DIRECT] → (54.6,35.4). Final: (54.4,34.7). ARRIVED.
+[HAWK] [SOG/uav] Dropped unmapped label(s): ['']
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][14] → gimbal_sweep()
+[HAWK] [SOG/uav] Dropped unmapped label(s): ['']
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][14] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: vehicle@(95,-2) conf=0.37; vehicle@(182,-19) conf=0.27; vehicle@(183,-12) conf=0.34;

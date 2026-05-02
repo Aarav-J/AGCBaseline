@@ -115,6 +115,13 @@ def _parse_peer_nl(text: str, from_id: str) -> list[dict]:
     return results
 
 
+def _strategy_log_section(ctx: "ToolContext") -> str:
+    if not ctx._strategy_log:
+        return ""
+    log = "\n  ".join(ctx._strategy_log[-6:])
+    return f"STRATEGY LOG (last {min(6, len(ctx._strategy_log))} exchanges):\n  {log}"
+
+
 # ── Perception loop ───────────────────────────────────────────────────────────
 
 class PerceptionLoop(threading.Thread):
@@ -148,30 +155,33 @@ class PerceptionLoop(threading.Thread):
             time.sleep(self._poll)
 
     def _tick(self):
-        r = self._send({"cmd": "get_camera_frame", "agent": self.agent_id})
-        if not r.get("ok") or r.get("result") is None:
+        # Single atomic call: RGB + depth + camera pose + robot pose in one round trip.
+        r = self._send({"cmd": "get_camera_snapshot", "agent": self.agent_id})
+        if not r.get("ok") or not r.get("result"):
             return
-        rgb = np.array(r["result"], dtype=np.uint8)
-
-        rd = self._send({"cmd": "get_depth_frame", "agent": self.agent_id})
-        depth = np.array(rd["result"], dtype=np.float32) if rd.get("ok") and rd.get("result") else None
-
-        rcp = self._send({"cmd": "get_camera_pose", "agent": self.agent_id})
-        if not rcp.get("ok") or not rcp.get("result"):
+        snap = r["result"]
+        if snap.get("rgb") is None:
             return
-        cam_pos  = np.array(rcp["result"]["position"])
-        cam_quat = np.array(rcp["result"]["orientation_quat"])
+        rgb      = np.array(snap["rgb"],   dtype=np.uint8)
+        depth    = np.array(snap["depth"], dtype=np.float32) if snap.get("depth") is not None else None
+        cam_pos  = np.array(snap["cam_pos"])
+        cam_quat = np.array(snap["cam_quat"])
+        rp       = snap.get("robot_pos")
+        robot_pos = (float(rp[0]), float(rp[1])) if rp is not None else (0.0, 0.0)
 
-        rp = self._send({"cmd": "get_pose", "agent": self.agent_id})
-        robot_pos = (0.0, 0.0)
-        if rp.get("ok") and rp.get("result"):
-            p = rp["result"]["position"]
-            robot_pos = (p[0], p[1])
-
-        # Camera yaw from quaternion — horizontal look direction, independent of tilt.
-        # Used for both SOG logging and heading-aware FoV sector marking.
+        # Camera looks along local -Z.  Compute R @ [0,0,-1] = -R[:,2]:
+        #   look_x = -2*(qx*qz + w*qy)
+        #   look_y =  2*(w*qx - qy*qz)
+        # Use horizontal magnitude as a fallback guard for near-nadir pointing.
         w, qx, qy, qz = cam_quat
-        cam_yaw = math.atan2(2*(w*qz + qx*qy), 1 - 2*(qy*qy + qz*qz))
+        look_x = -2.0 * (qx * qz + w  * qy)
+        look_y =  2.0 * (w  * qx - qy * qz)
+        horiz  = math.sqrt(look_x**2 + look_y**2)
+        if horiz > 0.1:
+            cam_yaw = math.atan2(look_y, look_x)
+        else:
+            # Near-nadir: horizontal heading undefined; use body +X yaw instead.
+            cam_yaw = math.atan2(2*(w*qz + qx*qy), 1 - 2*(qy*qy + qz*qz))
 
         # Mark covered sector every tick (not just when detections found).
         # This correctly handles gimbal pan on UAV and body rotation on UGV.
@@ -185,14 +195,20 @@ class PerceptionLoop(threading.Thread):
             self._sog.update(dets, robot_pos, cam_yaw, source_agent="self")
             print(f"[Perception/{self.agent_id}] {len(dets)} detection(s)")
 
-        # Save annotated frame for every tick that has detections
-        if dets and self._output_dir:
+        if self._output_dir:
             try:
                 os.makedirs(self._output_dir, exist_ok=True)
-                path = os.path.join(
-                    self._output_dir, f"det_{self._frame_idx:05d}.jpg"
+                # Overwrite latest_annotated.jpg every tick for the live viewer
+                ann_img.save(
+                    os.path.join(self._output_dir, "latest_annotated.jpg"),
+                    quality=85,
                 )
-                ann_img.save(path, quality=85)
+                # Numbered frame only when detections are present (keeps disk use low)
+                if dets:
+                    ann_img.save(
+                        os.path.join(self._output_dir, f"det_{self._frame_idx:05d}.jpg"),
+                        quality=85,
+                    )
             except Exception:
                 pass
         self._frame_idx += 1
@@ -297,6 +313,16 @@ class ToolContext:
         self._save_count   = 0
         self._last_sog_save = time.time()
 
+        # Rolling log of inter-agent strategy exchanges (last 10 entries).
+        # Each entry: "agent_id: message text".  Injected into system prompt.
+        self._strategy_log: list[str] = []
+
+    def log_strategy(self, speaker: str, text: str) -> None:
+        """Append one exchange to the condensed strategy log."""
+        self._strategy_log.append(f"{speaker}: {text[:140]}")
+        if len(self._strategy_log) > 10:
+            self._strategy_log.pop(0)
+
     def maybe_save_sog(self) -> None:
         now = time.time()
         if now - self._last_sog_save < self.sog_interval:
@@ -309,6 +335,15 @@ class ToolContext:
             self.sog.save_debug(self.output_dir)
         except Exception as e:
             print(f"[{self.agent_id}] SOG save error: {e}")
+        # Refresh latest_sog.png by finding the newest *_annotated.png in output_dir
+        try:
+            import glob, shutil
+            plots = glob.glob(os.path.join(self.output_dir, "*_annotated.png"))
+            if plots:
+                newest = max(plots, key=os.path.getmtime)
+                shutil.copy2(newest, os.path.join(self.output_dir, "latest_sog.png"))
+        except Exception:
+            pass
         try:
             r = self.send({"cmd": "get_camera_frame", "agent": self.sim_id})
             if r.get("ok") and r.get("result"):
@@ -324,21 +359,41 @@ class ToolContext:
             except Exception:
                 pass
 
+    # Speed below which the robot is considered settled after is_at_goal.
+    _SETTLE_SPEED_MS  = 0.15   # m/s
+    _SETTLE_TIMEOUT_S = 5.0    # max seconds to wait for oscillations to damp
+
     def _wait_for_arrival(self, timeout_s: float) -> tuple[bool, float, float, float]:
-        """Poll is_at_goal until arrived or timeout. Returns (arrived, x, y, z)."""
+        """Poll is_at_goal until arrived or timeout, then wait for physics to settle.
+        Returns (arrived, x, y, z).
+        """
         deadline = time.time() + timeout_s
+        arrived = False
         while time.time() < deadline:
             r = self.send({"cmd": "is_at_goal", "agent": self.sim_id})
             if r.get("ok") and r.get("result"):
+                arrived = True
                 break
             time.sleep(2.0)
+
+        # Settling: controller says "arrived" but physics may still oscillate.
+        # Wait until linear speed drops below threshold before reading pose/perception.
+        if arrived:
+            settle_dl = time.time() + self._SETTLE_TIMEOUT_S
+            while time.time() < settle_dl:
+                rv = self.send({"cmd": "get_velocity", "agent": self.sim_id})
+                if rv.get("ok") and rv.get("result") is not None:
+                    vel = np.array(rv["result"])
+                    if np.linalg.norm(vel[:3]) < self._SETTLE_SPEED_MS:
+                        break
+                time.sleep(0.3)
+
         r2 = self.send({"cmd": "get_pose", "agent": self.sim_id})
         fx, fy, fz = 0.0, 0.0, 0.0
         if r2.get("ok") and r2.get("result"):
             p = r2["result"]["position"]
             fx, fy, fz = p[0], p[1], p[2]
             self.memory.update_position(fx, fy, fz)
-        arrived = bool(self.send({"cmd": "is_at_goal", "agent": self.sim_id}).get("result", False))
 
         # Auto-heartbeat: broadcast position to all peers after every move
         self.peer.broadcast(
@@ -669,6 +724,24 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         )
         return ctx.memory.to_header(ctx.events.header_summary()) + "\n" + events_summary
 
+    # ── strategize ───────────────────────────────────────────────────────────
+    def strategize(message: str) -> str:
+        """Broadcast a strategic message and log it to the shared strategy history."""
+        cx, cy, _ = ctx.memory.current_pos
+        phase = ctx.memory.mission_phase.value
+        objs  = ctx.sog.get_objects(conf_threshold=0.3)
+        top   = (
+            f"{objs[0]['label']}@({objs[0]['x']:.0f},{objs[0]['y']:.0f})"
+            if objs else "none"
+        )
+        full = (
+            f"[STRATEGY from {ctx.agent_id}] {message}"
+            f" | {phase} pos=({cx:.0f},{cy:.0f}) top={top}"
+        )
+        ctx.peer.broadcast(full)
+        ctx.log_strategy(ctx.agent_id, message)
+        return f"[STRATEGY SENT] {full}"
+
     # ── Schema + dispatch ─────────────────────────────────────────────────────
     dispatch = {
         "scan_area":           lambda a: scan_area(a.get("mode", "full")),
@@ -682,6 +755,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
                                    a["source_agent"], a["label"],
                                    float(a["x"]), float(a["y"]), float(a["confidence"])),
         "broadcast":           lambda a: broadcast(a["message"]),
+        "strategize":          lambda a: strategize(a["message"]),
         "get_next_frontier":   lambda a: get_next_frontier(a.get("goal_hint", "")),
         "gimbal_sweep":        lambda a: gimbal_sweep(a.get("headings_deg")),
         "coverage_waypoint":   lambda a: coverage_waypoint(),
@@ -757,6 +831,18 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             "description": "Send NL message to all peer agents. Use for sightings, status updates, position reports. Sending '[MISSION COMPLETE]' triggers coordinated shutdown.",
             "parameters": {"type": "object", "properties": {
                 "message": {"type": "string"},
+            }, "required": ["message"]},
+        }},
+        {"type": "function", "function": {
+            "name": "strategize",
+            "description": (
+                "Send a strategic message to your partner and log it to the shared strategy history. "
+                "Use to coordinate plans, ask questions, propose role splits, or reply to a partner's strategy request. "
+                "Auto-appends your current phase/position/top-detection as context. "
+                "REQUIRED as your next tool call whenever the injected context contains '⚡ STRATEGY'."
+            ),
+            "parameters": {"type": "object", "properties": {
+                "message": {"type": "string", "description": "1-3 sentence strategic message or reply"},
             }, "required": ["message"]},
         }},
         {"type": "function", "function": {
@@ -972,6 +1058,12 @@ COMMUNICATION — broadcast() after every sweep:
   navigate toward any unverified structure/building/unknown the peer reported.
 - Do NOT repeat the same broadcast twice. Keep messages short (one line).
 
+STRATEGY — coordinate with {partner_names}:
+- Call strategize() to propose role splits, ask questions, share reasoning, or reply to a partner's strategy.
+- Good triggers: phase transition, finishing grid coverage, high-confidence finding, conflicting plans.
+- When you see ⚡ STRATEGY in the injected context: your NEXT tool call MUST be strategize() with a reply.
+- Keep strategy messages 1-3 sentences. Be direct: state your current plan and what you want them to do.
+
 SEARCH COORDINATION:
 - Use coverage_waypoint() and get_next_frontier() — both avoid areas your partner has covered.
 - If your partner just broadcast a sighting, navigate toward it to verify/assist.
@@ -982,6 +1074,7 @@ LOGGING:
 
 SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
 {aerial_guidance}
+{_strategy_log_section(ctx)}
 {memory.to_header(event_log.header_summary())}"""
 
     # ── Message buffer ────────────────────────────────────────────────────────
@@ -1027,6 +1120,16 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
             from_id  = pm.get("from", "peer")
             msg_text = pm.get("msg", "")
             print(f"[{agent_id.upper()}] ← [{from_id.upper()}]: {msg_text[:80]}")
+
+            # Detect strategy messages: log them and flag as high-priority
+            is_strategy = "[STRATEGY" in msg_text.upper()
+            if is_strategy:
+                # Extract the human-readable body after the first "]"
+                body_start = msg_text.find("]")
+                strat_body = msg_text[body_start + 1:].strip() if body_start >= 0 else msg_text
+                # Strip trailing context tags ( "| phase=..." part)
+                strat_clean = strat_body.split(" | ")[0].strip()
+                ctx.log_strategy(from_id, strat_clean)
 
             # Auto-parse: update SOG/frontier/memory/partner_model silently
             parsed = _parse_peer_nl(msg_text, from_id)
@@ -1075,10 +1178,17 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
                     memory.transition(MissionPhase.COMPLETE)
 
             extra = "\n".join(auto_notes)
-            content = f"[PEER MESSAGE from {from_id.upper()}]: {msg_text}"
+            if is_strategy:
+                content = (
+                    f"⚡ STRATEGY from {from_id.upper()}: {msg_text}\n"
+                    f"[Strategy logged. Your NEXT tool call MUST be strategize() with a direct reply.]"
+                )
+            else:
+                content = f"[PEER MESSAGE from {from_id.upper()}]: {msg_text}"
             if extra:
                 content += f"\n{extra}"
-                content += "\n(Coordinates auto-logged — use report_peer_finding() only if you want to add notes.)"
+                if not is_strategy:
+                    content += "\n(Coordinates auto-logged — use report_peer_finding() only if you want to add notes.)"
             messages.append({"role": "user", "content": content})
 
             # Auto-transition to REASSIGN if peer has done
