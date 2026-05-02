@@ -53,7 +53,9 @@ class SemanticOccupancyGrid2D:
             (global_x, global_y, class_name, conf)
         """
         for global_x, global_y, class_name, conf in detections:
-            class_id = class_map.get(class_name, 0)
+            if class_name not in class_map:
+                continue
+            class_id = class_map[class_name]
 
             idx_x, idx_y = self._world_to_grid(global_x, global_y)
             idx_x, idx_y = self._ensure_bounds(idx_x, idx_y)

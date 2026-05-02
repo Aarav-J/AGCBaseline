@@ -4,6 +4,7 @@ Thread-safe wrapper around SemanticOccupancyGrid2D for live mission use.
 
 import math
 import os
+import re
 import sys
 import threading
 
@@ -65,6 +66,9 @@ CLASS_COLORS = {
 }
 
 
+_ALLOWED_LABELS = set(CLASS_MAP) - {"unknown"}
+
+
 class SOGManager:
     """Thread-safe Semantic Occupancy Grid for one agent."""
 
@@ -81,19 +85,12 @@ class SOGManager:
         self._delta_snapshot: dict[str, float] = {}
 
     @staticmethod
-    def _normalize_label(raw: str) -> str:
-        """Map GDINO text output to a canonical CLASS_MAP key.
-
-        GDINO sometimes returns compound spans like 'church building' or
-        'garbage bin container'. Try exact match first, then substring.
-        """
+    def _normalize_label(raw: str) -> "str | None":
+        """Clean GDINO text output and return a known map label, if any."""
         s = str(raw).lower().strip()
-        if s in CLASS_MAP:
-            return s
-        for key in sorted(CLASS_MAP, key=len, reverse=True):
-            if key in s:
-                return key
-        return "unknown"
+        s = re.sub(r"[^a-z0-9 ]+", " ", s)
+        s = re.sub(r"\s+", " ", s).strip()
+        return s if s in _ALLOWED_LABELS else None
 
     def update(
         self,
@@ -107,10 +104,21 @@ class SOGManager:
         source_agent: "self" for own camera, or peer agent_id (e.g. "hawk", "tracker")
         for detections received via NL broadcast and parsed by report_peer_finding().
         """
-        detections = [
-            (x, y, self._normalize_label(label), conf)
-            for x, y, label, conf in detections
-        ]
+        normalized = []
+        dropped_labels = []
+        for x, y, label, conf in detections:
+            norm_label = self._normalize_label(label)
+            if norm_label is not None:
+                normalized.append((x, y, norm_label, conf))
+            else:
+                dropped_labels.append(str(label))
+
+        detections = normalized
+        if dropped_labels:
+            print(f"[SOG/{self.name}] Dropped unmapped label(s): {sorted(set(dropped_labels))}")
+        if not detections:
+            return
+
         with self._lock:
             self._sog.update_map_global(detections, CLASS_MAP)
             self._capture_count += 1
