@@ -27,8 +27,8 @@ _ANCHOR_INSET_FRAC = 0.08
 
 # Static vocabulary — outdoor navigation + common urban objects
 NAVIGATION_LABELS = (
-    "tree . building . structure . church . vehicle . car . truck . "
-    "person . road . path . wall . fence . rock . water . bush . "
+    "tree . church . vehicle . "
+    "person . "
     "trash can . garbage bin . bin . dumpster . container . barrel . "
     "bench . sign . pole . hydrant . mailbox ."
 )
