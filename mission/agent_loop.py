@@ -190,6 +190,9 @@ class PerceptionLoop(threading.Thread):
                 robot_pos[0], robot_pos[1], cam_yaw, range_m=self._fov_radius
             )
 
+        # Always track path so SOG can be plotted even without detections.
+        self._sog.record_position(robot_pos, cam_yaw)
+
         dets, ann_img = self._proc.process_annotated(rgb, depth, cam_pos, cam_quat)
         if dets:
             self._sog.update(dets, robot_pos, cam_yaw, source_agent="self")

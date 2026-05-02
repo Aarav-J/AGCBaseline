@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 2,
+  "capture_id": 2,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -25.0,
+      "min_y": -30.0,
+      "max_x": 63.5,
+      "max_y": 25.0,
+      "width_cells": 177,
+      "height_cells": 110,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 1,
+    "num_objects": 1,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 1,
+        "x": 63.0,
+        "y": -30.0,
+        "yaw_rad": 0.0,
+        "yaw_deg": 0.0
+      },
+      {
+        "capture_id": 2,
+        "x": 63.0,
+        "y": -30.0,
+        "yaw_rad": 0.0,
+        "yaw_deg": 0.0
+      }
+    ],
+    "current_pose": {
+      "capture_id": 2,
+      "x": 63.0,
+      "y": -30.0,
+      "yaw_rad": 0.0,
+      "yaw_deg": 0.0
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {
+      "tree": 1
+    }
+  },
+  "objects": [
+    {
+      "label": "tree",
+      "x": 63.25,
+      "y": -29.75,
+      "confidence": 0.6650000214576721,
+      "grid_idx_x": 176,
+      "grid_idx_y": 0,
+      "distance_to_robot": 0.3535533905932738
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 176,
+      "grid_idx_y": 0,
+      "world_x": 63.25,
+      "world_y": -29.75,
+      "confidence": 0.6650000214576721,
+      "class_id": 2,
+      "label": "tree"
+    }
+  ],
+  "summary_text": "Robot is currently at x=63.00, y=-30.00, yaw=0.00 rad. Map contains 1 active semantic cells/objects. Class distribution: 1 tree. Most relevant nearby/high-confidence objects: tree at (63.25, -29.75) conf=0.67 dist=0.35m."
+}

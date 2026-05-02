@@ -78,6 +78,8 @@ class SOGManager:
         self._lock = threading.Lock()
         self._robot_positions: list = []
         self._capture_count = 0
+        self._path_positions: list = []   # all robot positions, including ticks without detections
+        self._path_step: int = 0
         # Maps (label, grid_x_bucket, grid_y_bucket) → source_agent string.
         self._source_map: dict[tuple, str] = {}
         # Snapshot used by get_objects_delta() to return only new/changed detections.
@@ -91,6 +93,22 @@ class SOGManager:
         s = re.sub(r"[^a-z0-9 ]+", " ", s)
         s = re.sub(r"\s+", " ", s).strip()
         return s if s in _ALLOWED_LABELS else None
+
+    def record_position(
+        self,
+        robot_pos: tuple,
+        robot_yaw_rad: float = 0.0,
+    ) -> None:
+        """Track robot path without requiring detections. Call every perception tick."""
+        with self._lock:
+            self._path_step += 1
+            self._path_positions.append({
+                "capture_id": self._path_step,
+                "x":       float(robot_pos[0]),
+                "y":       float(robot_pos[1]),
+                "yaw_rad": float(robot_yaw_rad),
+                "yaw_deg": float(math.degrees(robot_yaw_rad)),
+            })
 
     def update(
         self,
@@ -236,11 +254,18 @@ class SOGManager:
     def save_debug(self, output_dir: str) -> str:
         """Save SOG JSON + PNGs for the current state. Thread-safe. Returns summary_text."""
         with self._lock:
-            if not self._robot_positions:
+            # Prefer detection-linked positions; fall back to bare path positions so
+            # the UGV (which may have fewer/no detections) still gets a SOG plot.
+            if self._robot_positions:
+                positions_copy = list(self._robot_positions)
+                step_idx  = self._capture_count
+                capture_id = positions_copy[-1]["capture_id"]
+            elif self._path_positions:
+                positions_copy = list(self._path_positions)
+                step_idx  = self._path_step
+                capture_id = positions_copy[-1]["capture_id"]
+            else:
                 return "No data to save."
-            step_idx = self._capture_count
-            capture_id = self._robot_positions[-1]["capture_id"]
-            positions_copy = list(self._robot_positions)
 
         result = save_timestep_artifacts(
             semantic_map=self._sog,

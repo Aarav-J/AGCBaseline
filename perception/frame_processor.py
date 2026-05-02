@@ -22,8 +22,9 @@ _FY = 244.5
 _CX = 320.0
 _CY = 240.0
 
-# Sample depth near the bottom of the detection box (ground contact point)
-_ANCHOR_INSET_FRAC = 0.08
+# Inset (as fraction of bbox dim) when sampling depth — trims a margin to avoid
+# bleed-over into background pixels at the bbox edge.
+_DEPTH_BBOX_INSET_FRAC = 0.15
 
 # Static vocabulary — outdoor navigation + common urban objects
 NAVIGATION_LABELS = (
@@ -184,17 +185,26 @@ class FrameProcessor:
         if _debug_this_call:
             self._proj_debug_count = 0
         self._proj_debug_count += 1
-        _print_debug = (self._proj_debug_count % 50 == 1)  # every 50 calls
+        _print_debug = (self._proj_debug_count % 10 == 1)  # every 10 calls
 
         for box, label, score in zip(boxes, labels, scores):
             x0, y0, x1, y1 = box
-            box_h    = max(1.0, y1 - y0)
-            anchor_u = (x0 + x1) / 2.0
-            anchor_v = y1 - _ANCHOR_INSET_FRAC * box_h
+            box_w = max(1.0, x1 - x0)
+            box_h = max(1.0, y1 - y0)
 
-            d = _sample_depth(depth_np, anchor_u, anchor_v)
+            # Sample MIN depth across the (slightly inset) bbox. The object is
+            # always closer than the sky / background visible in its bbox, so the
+            # minimum valid depth picks the object face regardless of whether the
+            # camera tilts down (UAV) or forward (UGV).
+            ix = _DEPTH_BBOX_INSET_FRAC * box_w
+            iy = _DEPTH_BBOX_INSET_FRAC * box_h
+            d  = _sample_min_depth(depth_np, x0 + ix, y0 + iy, x1 - ix, y1 - iy)
             if d is None or d < 0.1 or not np.isfinite(d):
                 continue
+
+            # Use bbox center for the backprojection ray direction.
+            anchor_u = (x0 + x1) / 2.0
+            anchor_v = (y0 + y1) / 2.0
 
             # Isaac Sim camera: looks along local -Z
             X_cam = (anchor_u - _CX) / _FX * d
@@ -202,6 +212,13 @@ class FrameProcessor:
             Z_cam = -d
 
             P_world = R_cam @ np.array([X_cam, Y_cam, Z_cam]) + cam_pos
+
+            # Sanity check: valid world points must be above deep-underground level
+            if P_world[2] < -3.0:
+                if _print_debug:
+                    print(f"[PROJ SKIP] label={label!r} P_world_z={P_world[2]:.1f} (below ground)")
+                    _print_debug = False
+                continue
 
             if _print_debug:
                 look = R_cam @ np.array([0.0, 0.0, -1.0])
@@ -258,6 +275,29 @@ def _sample_depth(depth: np.ndarray, u: float, v: float, window: int = 5) -> "fl
     if valid.size == 0:
         return None
     return float(np.median(valid))
+
+
+def _sample_min_depth(
+    depth: np.ndarray,
+    x0: float, y0: float, x1: float, y1: float,
+) -> "float | None":
+    """Minimum finite positive depth within the pixel region [x0,x1) × [y0,y1).
+
+    Using minimum instead of median picks the nearest surface inside the bbox,
+    which corresponds to the actual object face rather than background / sky.
+    """
+    h, w = depth.shape
+    u0 = max(0, int(np.floor(x0)))
+    u1 = min(w, int(np.ceil(x1)))
+    v0 = max(0, int(np.floor(y0)))
+    v1 = min(h, int(np.ceil(y1)))
+    if u1 <= u0 or v1 <= v0:
+        return None
+    patch = depth[v0:v1, u0:u1]
+    valid = patch[np.isfinite(patch) & (patch > 0)]
+    if valid.size == 0:
+        return None
+    return float(np.min(valid))
 
 
 def _quat_to_rot_matrix(q: np.ndarray) -> np.ndarray:
