@@ -40,6 +40,36 @@ _PALETTE = [
 ]
 
 
+def _iou(a: list, b: list) -> float:
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    area_a = (a[2] - a[0]) * (a[3] - a[1])
+    area_b = (b[2] - b[0]) * (b[3] - b[1])
+    union = area_a + area_b - inter
+    return inter / union if union > 0 else 0.0
+
+
+def _nms(
+    boxes: list, labels: list, scores: list, iou_thresh: float = 0.45
+) -> tuple[list, list, list]:
+    """Suppress lower-confidence boxes that heavily overlap a higher-confidence one."""
+    if len(boxes) <= 1:
+        return boxes, labels, scores
+    order = sorted(range(len(scores)), key=lambda i: -scores[i])
+    keep: list[int] = []
+    suppressed: set[int] = set()
+    for i in order:
+        if i in suppressed:
+            continue
+        keep.append(i)
+        for j in order:
+            if j != i and j not in suppressed:
+                if _iou(boxes[i], boxes[j]) > iou_thresh:
+                    suppressed.add(j)
+    return [boxes[k] for k in keep], [labels[k] for k in keep], [scores[k] for k in keep]
+
+
 class FrameProcessor:
     """Load GDINO once; project 2D detections to world coordinates via depth."""
 
@@ -91,6 +121,7 @@ class FrameProcessor:
         boxes  = results["boxes"].cpu().tolist()
         labels = results.get("text_labels", results.get("labels", []))
         scores = results["scores"].cpu().tolist()
+        boxes, labels, scores = _nms(boxes, labels, scores)
         return boxes, labels, scores
 
     # ── World-space projection ─────────────────────────────────────────────────
