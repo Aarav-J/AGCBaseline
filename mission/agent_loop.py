@@ -317,6 +317,10 @@ class ToolContext:
         # Each entry: "agent_id: message text".  Injected into system prompt.
         self._strategy_log: list[str] = []
 
+        # Counter across coverage_waypoint() + get_next_frontier() calls.
+        # Every 3rd call the tool appends a strategize prompt.
+        self._wp_call_count: int = 0
+
     def log_strategy(self, speaker: str, text: str) -> None:
         """Append one exchange to the condensed strategy log."""
         self._strategy_log.append(f"{speaker}: {text[:140]}")
@@ -446,12 +450,17 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         if not objects:
             return f"[SOG {label_str.upper()} at ({nx:.1f},{ny:.1f})] Empty."
 
+        # Keywords from goal used to flag relevant objects
+        goal_words = {w.lower() for w in ctx.goal.split() if len(w) > 3}
+
         lines = [f"[SOG {label_str.upper()} at ({nx:.1f},{ny:.1f})] {len(objects)} object(s):"]
         for obj in sorted(objects, key=lambda o: -o["confidence"])[:12]:
             dist = math.hypot(obj["x"] - nx, obj["y"] - ny)
             src  = f" [from {obj.get('source','?')}]" if obj.get("source","self") != "self" else ""
+            is_goal = any(w in obj["label"].lower() for w in goal_words)
+            flag = "⚠ GOAL MATCH → report_finding() required  " if (is_goal and obj["confidence"] >= 0.3) else ""
             lines.append(
-                f"  {obj['label']:12s} ({obj['x']:7.1f},{obj['y']:7.1f})"
+                f"  {flag}{obj['label']:12s} ({obj['x']:7.1f},{obj['y']:7.1f})"
                 f"  conf={obj['confidence']:.2f}  dist={dist:.0f}m{src}"
             )
         return "\n".join(lines)
@@ -633,14 +642,22 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             peer_positions=peer_pos or None,
             assigned_zone=ctx.memory.assigned_zone,
         )
+        ctx._wp_call_count += 1
         if wp is None:
             return f"[FRONTIER] Zone fully explored. Coverage: {ctx.frontier.coverage_fraction():.0%}."
         fx, fy = wp
         dist = math.hypot(fx - cx, fy - cy)
-        return (
+        result = (
             f"[FRONTIER] Next target: ({fx:.1f},{fy:.1f}) dist={dist:.0f}m. "
             f"{ctx.frontier.summary()}. Use direct_move() to go there."
         )
+        if ctx._wp_call_count % 3 == 0:
+            sog_sum = ctx.sog.get_summary(near_x=cx, near_y=cy, radius=200.0)
+            result += (
+                f"\n[STRATEGIZE NOW] {ctx.frontier.summary()} | SOG snapshot:\n{sog_sum}"
+                f"\n→ Call strategize() with a coverage + findings update before your next move."
+            )
+        return result
 
     # ── gimbal_sweep ──────────────────────────────────────────────────────────
     def gimbal_sweep(headings_deg: list | None = None) -> str:
@@ -674,15 +691,23 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         """Return next unvisited lawnmower-grid waypoint for systematic coverage."""
         cx, cy, _ = ctx.memory.current_pos
         wp = ctx.frontier.get_coverage_waypoint(cx, cy)
+        ctx._wp_call_count += 1
         if wp is None:
             return "[COVERAGE] Grid fully covered. Use get_next_frontier() instead."
         wx, wy = wp
         d = math.hypot(wx - cx, wy - cy)
         remaining = ctx.frontier.coverage_waypoints_remaining()
-        return (
+        result = (
             f"[COVERAGE] Next: ({wx:.1f},{wy:.1f}) dist={d:.0f}m. "
             f"{remaining} waypoints remaining. Use direct_move() to go there."
         )
+        if ctx._wp_call_count % 3 == 0:
+            sog_sum = ctx.sog.get_summary(near_x=cx, near_y=cy, radius=200.0)
+            result += (
+                f"\n[STRATEGIZE NOW] {ctx.frontier.summary()} | SOG snapshot:\n{sog_sum}"
+                f"\n→ Call strategize() with a coverage + findings update before your next move."
+            )
+        return result
 
     # ── log_event (replaces update_map) ──────────────────────────────────────
     def log_event(event_type: str, label: str, x: float, y: float,
@@ -1043,12 +1068,12 @@ RULES:
 - After every move or sweep, call gimbal_sweep() or scan_area(mode='delta') to see new detections.
 
 TARGET DETECTION — act on what you see:
-- After any gimbal_sweep() or scan_area(): if ANY detection semantically relates to the goal OR has
-  conf≥0.7 (regardless of label), call report_finding() for the highest-confidence such object.
-  Then broadcast() it and direct_move() toward it — do NOT call coverage_waypoint() again.
+- scan_area() marks objects with ⚠ GOAL MATCH when they match the goal and conf≥0.3.
+  Whenever you see ⚠ GOAL MATCH: call report_finding() immediately — do NOT skip it.
+- Also call report_finding() for any detection with conf≥0.7 regardless of label.
 - Once report_finding() triggers APPROACH phase, navigate directly to the target and verify.
   Only resume coverage after resolve_event(resolution="negative") if you arrive and find nothing.
-- For persistent unknowns (same location seen from multiple positions, conf≥0.6): treat as target.
+- For persistent unknowns (same location seen from multiple positions, conf≥0.3): treat as target.
 
 COMMUNICATION — broadcast() after every sweep:
 - After every gimbal_sweep(): broadcast() the RAW detection list verbatim.
@@ -1060,9 +1085,10 @@ COMMUNICATION — broadcast() after every sweep:
 
 STRATEGY — coordinate with {partner_names}:
 - Call strategize() to propose role splits, ask questions, share reasoning, or reply to a partner's strategy.
-- Good triggers: phase transition, finishing grid coverage, high-confidence finding, conflicting plans.
-- When you see ⚡ STRATEGY in the injected context: your NEXT tool call MUST be strategize() with a reply.
-- Keep strategy messages 1-3 sentences. Be direct: state your current plan and what you want them to do.
+- When coverage_waypoint() or get_next_frontier() returns [STRATEGIZE NOW]: your NEXT tool call MUST be strategize() with a coverage + findings summary before moving.
+- When you see ⚡ STRATEGY in the injected context: your NEXT tool call MUST be strategize() with a direct reply.
+- After any report_finding(): immediately strategize() to tell your partner what you found and your plan.
+- Keep strategy messages 2-3 sentences. Mention: what you see, where you are, what you want partner to do.
 
 SEARCH COORDINATION:
 - Use coverage_waypoint() and get_next_frontier() — both avoid areas your partner has covered.
@@ -1084,7 +1110,10 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
             f"=== MISSION START ===\n"
             f"Initial SOG:\n{initial_sog}\n"
             f"Goal: {goal}\n"
-            "Begin: call scan_area('full') or get_next_frontier() to start."
+            f"Your role: {assigned_zone}\n"
+            f"Your partner(s): {partner_names}\n"
+            "FIRST TURN: call strategize() to introduce yourself, state your intended search zone, "
+            "and ask your partner what zone they will cover. Then begin search."
         ),
     }]
 

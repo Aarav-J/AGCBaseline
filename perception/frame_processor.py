@@ -121,6 +121,16 @@ class FrameProcessor:
         boxes  = results["boxes"].cpu().tolist()
         labels = results.get("text_labels", results.get("labels", []))
         scores = results["scores"].cpu().tolist()
+
+        # Drop detections with empty/whitespace labels (GDINO occasionally produces these)
+        filtered = [(b, l, s) for b, l, s in zip(boxes, labels, scores)
+                    if str(l).strip()]
+        if filtered:
+            boxes, labels, scores = zip(*filtered)
+            boxes, labels, scores = list(boxes), list(labels), list(scores)
+        else:
+            boxes, labels, scores = [], [], []
+
         boxes, labels, scores = _nms(boxes, labels, scores)
         return boxes, labels, scores
 
@@ -170,6 +180,12 @@ class FrameProcessor:
             return []
         R_cam = _quat_to_rot_matrix(cam_quat)
         detections = []
+        _debug_this_call = (not hasattr(self, "_proj_debug_count"))
+        if _debug_this_call:
+            self._proj_debug_count = 0
+        self._proj_debug_count += 1
+        _print_debug = (self._proj_debug_count % 50 == 1)  # every 50 calls
+
         for box, label, score in zip(boxes, labels, scores):
             x0, y0, x1, y1 = box
             box_h    = max(1.0, y1 - y0)
@@ -186,6 +202,17 @@ class FrameProcessor:
             Z_cam = -d
 
             P_world = R_cam @ np.array([X_cam, Y_cam, Z_cam]) + cam_pos
+
+            if _print_debug:
+                look = R_cam @ np.array([0.0, 0.0, -1.0])
+                print(
+                    f"[PROJ DEBUG] label={label!r} anchor=({anchor_u:.0f},{anchor_v:.0f})"
+                    f" depth={d:.3f}m  cam_pos=({cam_pos[0]:.1f},{cam_pos[1]:.1f},{cam_pos[2]:.1f})"
+                    f"  look=({look[0]:.2f},{look[1]:.2f},{look[2]:.2f})"
+                    f"  P_world=({P_world[0]:.1f},{P_world[1]:.1f},{P_world[2]:.1f})"
+                )
+                _print_debug = False  # only first det per 50-call window
+
             detections.append((float(P_world[0]), float(P_world[1]), str(label), float(score)))
         return detections
 
