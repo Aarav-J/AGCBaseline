@@ -22,10 +22,6 @@ _FY = 244.5
 _CX = 320.0
 _CY = 240.0
 
-# Inset (as fraction of bbox dim) when sampling depth — trims a margin to avoid
-# bleed-over into background pixels at the bbox edge.
-_DEPTH_BBOX_INSET_FRAC = 0.15
-
 # Static vocabulary — outdoor navigation + common urban objects
 NAVIGATION_LABELS = (
     "tree . church . vehicle . "
@@ -173,62 +169,78 @@ class FrameProcessor:
         boxes: list,
         labels: list,
         scores: list,
-        depth_np: "np.ndarray | None",
+        depth_np: "np.ndarray | None",   # unused — kept for signature compatibility
         cam_pos: np.ndarray,
         cam_quat: np.ndarray,
     ) -> list:
-        if depth_np is None:
-            return []
+        """Project 2D detections to world coordinates by ground-plane ray intersection.
+
+        All labels in our outdoor vocabulary (church, tree, vehicle, person,
+        bench, sign, trash can, etc.) are ground-attached, so the bbox-bottom-
+        center pixel corresponds to the object's ground-contact point in the
+        image. We cast a ray from the camera through that pixel and intersect
+        it with the world ground plane (z=0). The intersection is, by
+        construction, exactly on the ground — no depth sampling needed, no
+        below-ground sanity check needed.
+        """
+        del depth_np   # not used in ground-plane projection
+
         R_cam = _quat_to_rot_matrix(cam_quat)
-        detections = []
-        _debug_this_call = (not hasattr(self, "_proj_debug_count"))
-        if _debug_this_call:
+        detections: list = []
+
+        if not hasattr(self, "_proj_debug_count"):
             self._proj_debug_count = 0
         self._proj_debug_count += 1
-        _print_debug = (self._proj_debug_count % 10 == 1)  # every 10 calls
+        _print_debug = (self._proj_debug_count % 10 == 1)
+
+        cam_z = float(cam_pos[2])
+        if cam_z <= 0.05:
+            # Camera below or at ground — geometry breaks down.  Bail.
+            return []
 
         for box, label, score in zip(boxes, labels, scores):
             x0, y0, x1, y1 = box
-            box_w = max(1.0, x1 - x0)
-            box_h = max(1.0, y1 - y0)
 
-            # Sample MIN depth across the (slightly inset) bbox. The object is
-            # always closer than the sky / background visible in its bbox, so the
-            # minimum valid depth picks the object face regardless of whether the
-            # camera tilts down (UAV) or forward (UGV).
-            ix = _DEPTH_BBOX_INSET_FRAC * box_w
-            iy = _DEPTH_BBOX_INSET_FRAC * box_h
-            d  = _sample_min_depth(depth_np, x0 + ix, y0 + iy, x1 - ix, y1 - iy)
-            if d is None or d < 0.1 or not np.isfinite(d):
-                continue
-
-            # Use bbox center for the backprojection ray direction.
+            # Bbox-bottom-center: the object's ground-contact pixel.
             anchor_u = (x0 + x1) / 2.0
-            anchor_v = (y0 + y1) / 2.0
+            anchor_v = float(y1)
 
-            # Isaac Sim camera: looks along local -Z
-            X_cam = (anchor_u - _CX) / _FX * d
-            Y_cam = -(anchor_v - _CY) / _FY * d
-            Z_cam = -d
+            # Pixel ray in camera frame (Isaac convention: cam looks along -Z,
+            # +Y in our backprojection corresponds to image v above principal pt).
+            ray_cam = np.array([
+                (anchor_u - _CX) / _FX,
+                -(anchor_v - _CY) / _FY,
+                -1.0,
+            ])
+            ray_world = R_cam @ ray_cam
 
-            P_world = R_cam @ np.array([X_cam, Y_cam, Z_cam]) + cam_pos
-
-            # Sanity check: valid world points must be above deep-underground level
-            if P_world[2] < -3.0:
+            # Intersect ray with z=0 ground plane.
+            # cam_z + t * ray_world.z = 0  →  t = -cam_z / ray_world.z
+            if ray_world[2] >= -1e-3:
                 if _print_debug:
-                    print(f"[PROJ SKIP] label={label!r} P_world_z={P_world[2]:.1f} (below ground)")
+                    print(f"[PROJ SKIP] label={label!r} ray_z={ray_world[2]:+.3f} "
+                          "(not pointing down — ground not in view)")
                     _print_debug = False
                 continue
+
+            t = -cam_z / ray_world[2]
+            if t > 500.0:
+                if _print_debug:
+                    print(f"[PROJ SKIP] label={label!r} t={t:.1f}m (intersection too far)")
+                    _print_debug = False
+                continue
+
+            P_world = cam_pos + t * ray_world   # P_world[2] is exactly 0
 
             if _print_debug:
                 look = R_cam @ np.array([0.0, 0.0, -1.0])
                 print(
-                    f"[PROJ DEBUG] label={label!r} anchor=({anchor_u:.0f},{anchor_v:.0f})"
-                    f" depth={d:.3f}m  cam_pos=({cam_pos[0]:.1f},{cam_pos[1]:.1f},{cam_pos[2]:.1f})"
-                    f"  look=({look[0]:.2f},{look[1]:.2f},{look[2]:.2f})"
-                    f"  P_world=({P_world[0]:.1f},{P_world[1]:.1f},{P_world[2]:.1f})"
+                    f"[PROJ DEBUG] label={label!r} pixel=({anchor_u:.0f},{anchor_v:.0f})"
+                    f"  t={t:.1f}m  cam_pos=({cam_pos[0]:.1f},{cam_pos[1]:.1f},{cam_pos[2]:.1f})"
+                    f"  look=({look[0]:+.2f},{look[1]:+.2f},{look[2]:+.2f})"
+                    f"  P_world=({P_world[0]:.1f},{P_world[1]:.1f})"
                 )
-                _print_debug = False  # only first det per 50-call window
+                _print_debug = False
 
             detections.append((float(P_world[0]), float(P_world[1]), str(label), float(score)))
         return detections
@@ -261,43 +273,6 @@ class FrameProcessor:
             draw.text((x0, y0 - 16), text, fill="white", font=font)
 
         return img
-
-
-def _sample_depth(depth: np.ndarray, u: float, v: float, window: int = 5) -> "float | None":
-    """Median depth in a small neighborhood around pixel (u, v). Returns None if invalid."""
-    h, w = depth.shape
-    ui, vi = int(round(u)), int(round(v))
-    r = window // 2
-    u0 = max(0, ui - r);  u1 = min(w, ui + r + 1)
-    v0 = max(0, vi - r);  v1 = min(h, vi + r + 1)
-    patch = depth[v0:v1, u0:u1]
-    valid = patch[np.isfinite(patch) & (patch > 0)]
-    if valid.size == 0:
-        return None
-    return float(np.median(valid))
-
-
-def _sample_min_depth(
-    depth: np.ndarray,
-    x0: float, y0: float, x1: float, y1: float,
-) -> "float | None":
-    """Minimum finite positive depth within the pixel region [x0,x1) × [y0,y1).
-
-    Using minimum instead of median picks the nearest surface inside the bbox,
-    which corresponds to the actual object face rather than background / sky.
-    """
-    h, w = depth.shape
-    u0 = max(0, int(np.floor(x0)))
-    u1 = min(w, int(np.ceil(x1)))
-    v0 = max(0, int(np.floor(y0)))
-    v1 = min(h, int(np.ceil(y1)))
-    if u1 <= u0 or v1 <= v0:
-        return None
-    patch = depth[v0:v1, u0:u1]
-    valid = patch[np.isfinite(patch) & (patch > 0)]
-    if valid.size == 0:
-        return None
-    return float(np.min(valid))
 
 
 def _quat_to_rot_matrix(q: np.ndarray) -> np.ndarray:

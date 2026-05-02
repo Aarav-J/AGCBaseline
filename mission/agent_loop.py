@@ -1151,7 +1151,7 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
         for pm in peer_comm.poll_peers():
             from_id  = pm.get("from", "peer")
             msg_text = pm.get("msg", "")
-            print(f"[{agent_id.upper()}] ← [{from_id.upper()}]: {msg_text[:80]}")
+            print(f"[{agent_id.upper()}] ← [{from_id.upper()}]: {msg_text}")
 
             # Detect strategy messages: log them and flag as high-priority
             is_strategy = "[STRATEGY" in msg_text.upper()
@@ -1305,7 +1305,7 @@ async def _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn):
 
     if not msg.tool_calls:
         text = msg.content or ""
-        print(f"[{agent_id.upper()}][{turn}] TEXT: {text[:120]}")
+        print(f"[{agent_id.upper()}][{turn}] TEXT: {text}")
         return {"role":"assistant","content":text}, [], "MISSION COMPLETE" in text, text
 
     tc        = msg.tool_calls[0]
@@ -1320,7 +1320,7 @@ async def _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn):
     except Exception as e:
         result = f"[ERROR] {tool_name}: {e}"
 
-    print(f"[{agent_id.upper()}][{turn}] ← {str(result)[:120]}")
+    print(f"[{agent_id.upper()}][{turn}] ← {str(result)}")
 
     ast_msg = {
         "role": "assistant", "content": msg.content or "",
@@ -1370,7 +1370,7 @@ async def _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn)
     text_block = " ".join(b.text for b in resp.content if b.type == "text")
 
     if tool_block is None:
-        print(f"[{agent_id.upper()}][{turn}] TEXT: {text_block[:120]}")
+        print(f"[{agent_id.upper()}][{turn}] TEXT: {text_block}")
         return {"role":"assistant","content":text_block}, [], "MISSION COMPLETE" in text_block, text_block
 
     tool_name = tool_block.name
@@ -1380,7 +1380,7 @@ async def _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn)
 
     fn     = tool_dispatch.get(tool_name)
     result = fn(tool_args) if fn else f"[ERROR] Unknown tool: {tool_name}"
-    print(f"[{agent_id.upper()}][{turn}] ← {str(result)[:120]}")
+    print(f"[{agent_id.upper()}][{turn}] ← {str(result)}")
 
     ast_msg = {
         "role":"assistant","content":text_block or "",

@@ -7,68 +7,86 @@
     "resolution_m_per_cell": 0.5,
     "bounds": {
       "min_x": -25.0,
-      "min_y": -30.0,
-      "max_x": 63.5,
+      "min_y": -25.0,
+      "max_x": 69.0,
       "max_y": 25.0,
-      "width_cells": 177,
-      "height_cells": 110,
+      "width_cells": 188,
+      "height_cells": 100,
       "resolution_m_per_cell": 0.5
     },
-    "num_active_cells": 1,
-    "num_objects": 1,
+    "num_active_cells": 2,
+    "num_objects": 2,
     "confidence_threshold_used": 0.05
   },
   "robot": {
     "trajectory_so_far": [
       {
         "capture_id": 1,
-        "x": 51.69745635986328,
-        "y": -12.26290512084961,
-        "yaw_rad": -0.7850609241742038,
-        "yaw_deg": -44.98067761582182
+        "x": 13.253889083862305,
+        "y": 15.351995468139648,
+        "yaw_rad": 0.0023171332582240132,
+        "yaw_deg": 0.1327619562656331
       },
       {
         "capture_id": 2,
-        "x": 63.0,
-        "y": -30.0,
-        "yaw_rad": 0.0,
-        "yaw_deg": 0.0
+        "x": 16.609682083129883,
+        "y": 17.812421798706055,
+        "yaw_rad": 0.0018435647113371643,
+        "yaw_deg": 0.10562847721887343
       }
     ],
     "current_pose": {
       "capture_id": 2,
-      "x": 63.0,
-      "y": -30.0,
-      "yaw_rad": 0.0,
-      "yaw_deg": 0.0
+      "x": 16.609682083129883,
+      "y": 17.812421798706055,
+      "yaw_rad": 0.0018435647113371643,
+      "yaw_deg": 0.10562847721887343
     }
   },
   "scene_statistics": {
     "class_histogram": {
-      "tree": 1
+      "vehicle": 2
     }
   },
   "objects": [
     {
-      "label": "tree",
-      "x": 63.25,
-      "y": -29.75,
-      "confidence": 0.5511633157730103,
-      "grid_idx_x": 176,
-      "grid_idx_y": 0,
-      "distance_to_robot": 0.3535533905932738
+      "label": "vehicle",
+      "x": 65.25,
+      "y": 3.25,
+      "confidence": 0.30182138085365295,
+      "grid_idx_x": 180,
+      "grid_idx_y": 56,
+      "distance_to_robot": 50.773464089991194
+    },
+    {
+      "label": "vehicle",
+      "x": 68.75,
+      "y": 5.25,
+      "confidence": 0.2821398973464966,
+      "grid_idx_x": 187,
+      "grid_idx_y": 60,
+      "distance_to_robot": 53.63233347450856
     }
   ],
   "active_cells": [
     {
-      "grid_idx_x": 176,
-      "grid_idx_y": 0,
-      "world_x": 63.25,
-      "world_y": -29.75,
-      "confidence": 0.5511633157730103,
-      "class_id": 2,
-      "label": "tree"
+      "grid_idx_x": 180,
+      "grid_idx_y": 56,
+      "world_x": 65.25,
+      "world_y": 3.25,
+      "confidence": 0.30182138085365295,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 187,
+      "grid_idx_y": 60,
+      "world_x": 68.75,
+      "world_y": 5.25,
+      "confidence": 0.2821398973464966,
+      "class_id": 5,
+      "label": "vehicle"
     }
   ],
-  "summary_text": "Robot is currently at x=63.00, y=-30.00, yaw=0.00 rad. Map contains 1 active semantic cells/objects. Class distribution: 1 tree. Most relevant nearby/high-confidence objects: tree at (63.25, -29.75) conf=0.55 dist=0.35m."
+  "summary_text": "Robot is currently at x=16.61, y=17.81, yaw=0.00 rad. Map contains 2 active semantic cells/objects. Class distribution: 2 vehicle. Most relevant nearby/high-confidence objects: vehicle at (65.25, 3.25) conf=0.30 dist=50.77m; vehicle at (68.75, 5.25) conf=0.28 dist=53.63m."
 }
