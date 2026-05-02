@@ -6,6 +6,7 @@ No isaacim imports — safe to run in the mission process separate from sim.py.
 """
 
 import warnings
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"transformers.*")
 
 import numpy as np
 import torch

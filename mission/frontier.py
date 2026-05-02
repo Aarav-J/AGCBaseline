@@ -323,7 +323,7 @@ class FrontierExplorer:
         current_x: float,
         current_y: float,
         spacing: float = 60.0,
-        bounds: float = 250.0,
+        bounds: float = 100.0,
     ) -> Optional[tuple[float, float]]:
         """Return the nearest unvisited lawnmower waypoint.
 
@@ -349,7 +349,7 @@ class FrontierExplorer:
         return best
 
     def coverage_waypoints_remaining(
-        self, spacing: float = 60.0, bounds: float = 250.0
+        self, spacing: float = 60.0, bounds: float = 100.0
     ) -> int:
         """Count unvisited waypoints in the coverage grid."""
         cache_key = (spacing, bounds)

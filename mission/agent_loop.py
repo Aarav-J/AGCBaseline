@@ -779,7 +779,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         }},
         {"type": "function", "function": {
             "name": "coverage_waypoint",
-            "description": "Return the nearest unvisited waypoint from a systematic lawnmower coverage grid. Use in SEARCH phase (especially aerial) before frontier exploration has enough data. Follow with direct_move() then gimbal_sweep().",
+            "description": "Return the nearest unvisited waypoint from a systematic lawnmower grid (±100m, 60m spacing = 16 waypoints). Use in SEARCH phase before frontier exploration has data. Follow with direct_move() then gimbal_sweep() then broadcast(raw detections).",
             "parameters": {"type": "object", "properties": {}, "required": []},
         }},
         {"type": "function", "function": {
@@ -941,13 +941,13 @@ async def run_agent(
         aerial_guidance = ""
         if sim_id == "uav":
             aerial_guidance = """
-AERIAL SEARCH STRATEGY (early phase, low coverage):
-- At each new position: call gimbal_sweep() to do a full 360° camera scan before moving on.
-- Use coverage_waypoint() → direct_move() → gimbal_sweep() as your primary loop in SEARCH phase.
-  This gives systematic lawnmower coverage (60m spacing) rather than random wandering.
-- Switch to get_next_frontier() once coverage_waypoint() says the grid is fully covered,
-  or when you have a confirmed sighting to investigate.
-- gimbal_sweep() rotates the gimbal (body stays fixed) — use it freely; it's fast (~8-10s).
+AERIAL SEARCH STRATEGY:
+- Primary loop in SEARCH phase: coverage_waypoint() → direct_move() → gimbal_sweep() → broadcast(raw detections).
+  The coverage grid covers ±100m (focused on the mission area). This explores the relevant zone
+  systematically before flying far away.
+- gimbal_sweep() rotates the gimbal (body stays fixed) — fast (~8-10s), use at every stop.
+- After the ±100m grid is covered, switch to get_next_frontier() for wider exploration.
+- If a peer broadcasts a structure/building/unknown at coordinates, fly there and verify.
 """
         return f"""You are {agent_id.upper()}, a robot agent. Your partner(s): {partner_names}
 MISSION: {goal}
@@ -957,12 +957,15 @@ RULES:
 - MOVES BLOCK: move_self/direct_move return only after arrival. Do not call again until returned.
 - After every move or sweep, call gimbal_sweep() or scan_area(mode='delta') to see new detections.
 
-COMMUNICATION — broadcast() often; your partner is blind to what you see:
-- After every gimbal_sweep() or scan_area() that returns new objects: broadcast() a short summary
-  even for low-confidence or non-target findings (structures, roads help partner build the map).
-- After clearing a zone with nothing found: broadcast() "Searched (x,y) area — no person found."
+COMMUNICATION — broadcast() is mandatory after every sweep:
+- After every gimbal_sweep(): broadcast() the RAW detection list verbatim.
+  Format: "Sweep at (X,Y): label@(x,y) c=conf; label@(x,y) c=conf; ..."
+  Include EVERY detection — unknowns, roads, structures, all of it.
+  If no detections: broadcast "Sweep at (X,Y): clear."
+  NEVER summarize as "nothing useful" or "no high-confidence targets" when you have detections.
 - When conf≥0.5 on any person/human: call report_finding() then broadcast() immediately.
-- When a peer broadcasts a detection with coordinates: call report_peer_finding() to log it.
+- When a peer broadcasts detection coordinates: call report_peer_finding() to log it, then
+  navigate toward any unverified structure/building/unknown the peer reported.
 - Do NOT repeat the same broadcast twice. Keep messages short (one line).
 
 SEARCH COORDINATION:
