@@ -1,0 +1,411 @@
+(.venv) mihir@spark-12b1:~/Data/hcra$ python3 /home/mihir/Data/hcra/mission_main.py --goal "Go to the church" --model openai --sog-interval 10
+[Main] Registry created:
+Registry — 2 agent(s):
+  hawk       [uav] port=5561 host=localhost aerial
+  tracker    [ugv] port=5562 host=localhost ground
+[Main] Registry saved → /tmp/hcra_registry_1777693460.json
+[Main] Commander PUB bound on :5559
+[Main] Done PULL bound on      :5560
+[Main] Spawning HAWK…
+[Main] Spawning TRACKER…
+
+[Main] 2 agent(s) running. Type messages to broadcast. Ctrl+C to stop.
+
+[Main] Commander ready — type messages to broadcast to all agents.
+[TRACKER] [TRACKER] Registry loaded — sim_id=ugv  peers=['hawk']  done_port=5560
+[TRACKER] [FrameProcessor] Loading GDINO on cuda...
+[HAWK] [HAWK] Registry loaded — sim_id=uav  peers=['tracker']  done_port=5560
+[HAWK] [FrameProcessor] Loading GDINO on cuda...
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 12880.77it/s]
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 10819.96it/s]
+[TRACKER] [FrameProcessor] Ready.
+[TRACKER] [Perception/ugv] Started.
+[TRACKER] [TRACKER] Initial scan...
+[HAWK] [FrameProcessor] Ready.
+[HAWK] [Perception/uav] Started.
+[HAWK] [HAWK] Initial scan...
+[TRACKER] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[TRACKER]   warnings.warn(self.message, FutureWarning)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER] Using model: openai
+[TRACKER] [TRACKER] Agent loop started. Goal: Go to the church
+[HAWK] [HAWK] Using model: openai
+[HAWK] [HAWK] Agent loop started. Goal: Go to the church
+[TRACKER] [TRACKER][0] → scan_area(mode="full")
+[TRACKER] [TRACKER][0] ← [SOG TOTAL at (-0.6,2.6)] 1 object(s):
+[TRACKER]   road         (   -0.2,    2.2)  conf=0.85  dist=1m
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][0] → get_next_frontier(goal_hint="church")
+[HAWK] [HAWK][0] ← [FRONTIER] Zone fully explored. Coverage: 0%.
+[TRACKER] [TRACKER][1] → get_next_frontier(goal_hint="church")
+[TRACKER] [TRACKER][1] ← [FRONTIER] Zone fully explored. Coverage: 0%.
+[HAWK] [HAWK][1] → coverage_waypoint()
+[HAWK] [HAWK][1] ← [COVERAGE] Next: (-10.0,-10.0) dist=18m. 81 waypoints remaining. Use direct_move() to go there.
+[TRACKER] [TRACKER][2] → coverage_waypoint()
+[TRACKER] [TRACKER][2] ← [COVERAGE] Next: (-10.0,-10.0) dist=16m. 81 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][2] → direct_move(target_x=-10.0, target_y=-10.0)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][3] → direct_move(target_x=-10.0, target_y=-10.0)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 4 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][2] ← [DIRECT] → (-10.0,-10.0). Final: (-9.9,-9.9). ARRIVED.
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][3] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][3] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: unknown@(-36,15) conf=0.24; unknown@(-27,-15) conf=0.23; unknown@(-15,-18) conf=0.47;
+[HAWK] [HAWK][4] → broadcast(message="Initial position (-9.9,-9.9). No high-confidence targets found.")
+[HAWK] [HAWK][4] ← [BROADCAST] full → Initial position (-9.9,-9.9). No high-confidence targets found.
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][5] → coverage_waypoint()
+[HAWK] [HAWK][5] ← [COVERAGE] Next: (-10.0,50.0) dist=60m. 80 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][6] → direct_move(target_x=-10.0, target_y=50.0)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][3] ← [DIRECT] → (-10.0,-10.0). Final: (-9.9,-9.9). ARRIVED.
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (-9.9,-9.9)
+[TRACKER] [TRACKER] ← [HAWK]: Initial position (-9.9,-9.9). No high-confidence targets found.
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][4] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][6] ← [DIRECT] → (-10.0,50.0). Final: (-10.0,49.8). ARRIVED.
+[HAWK] [HAWK] ← [TRACKER]: [POSITION] tracker at (-9.9,-9.9)
+[TRACKER] [Perception/ugv] 6 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][7] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [TRACKER][4] ← [SWEEP] 8 headings scanned.
+[TRACKER]   NEW: unknown@(-13,-26) conf=0.42; unknown@(-13,-39) conf=0.61; unknown@(-10,-17) conf=0.43
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (-10.0,49.8)
+[TRACKER] [TRACKER][5] → report_finding(label="unknown", x=-13, y=-39)
+[TRACKER] [TRACKER][5] ← [FINDING] unknown at (-13.0,-39.0) conf=0.61 — phase → APPROACH
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [TRACKER][6] → broadcast(message="Detected unknown object at (-13,-39) with conf 0.61, approaching target.")
+[TRACKER] [TRACKER][6] ← [BROADCAST] full → Detected unknown object at (-13,-39) with conf 0.61, approaching target.
+[TRACKER] [TRACKER][7] → direct_move(target_x=-13.0, target_y=-39.0)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][7] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: unknown@(-18,45) conf=0.21; unknown@(-17,54) conf=0.21; unknown@(-17,-17) conf=0.22; 
+[HAWK] [HAWK] ← [TRACKER]: Detected unknown object at (-13,-39) with conf 0.61, approaching target.
+[HAWK] [HAWK][8] → report_peer_finding(source_agent="TRACKER", label="unknown", x=-13)
+[HAWK] [HAWK][8] ← [PEER FINDING] TRACKER sighting: unknown at (-13.0,-39.0) conf=0.61. SOG + header updated.
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][9] → broadcast(message="Searched area at (-10, 50) — no person found.")
+[HAWK] [HAWK][9] ← [BROADCAST] full → Searched area at (-10, 50) — no person found.
+[HAWK] [HAWK][10] → coverage_waypoint()
+[HAWK] [HAWK][10] ← [COVERAGE] Next: (-70.0,50.0) dist=60m. 79 waypoints remaining. Use direct_move() to go there.
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][11] → direct_move(target_x=-70.0, target_y=50.0)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 3 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][11] ← [DIRECT] → (-70.0,50.0). Final: (-69.4,50.0). ARRIVED.
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][12] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 4 detection(s)
+[HAWK] [HAWK][12] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: unknown@(-85,59) conf=0.21; unknown@(-84,131) conf=0.45; unknown@(-78,48) conf=0.31; 
+[HAWK] [HAWK][13] → broadcast(message="Searched area at (-70, 50) — no person found.")
+[HAWK] [HAWK][13] ← [BROADCAST] full → Searched area at (-70, 50) — no person found.
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][14] → coverage_waypoint()
+[HAWK] [HAWK][14] ← [COVERAGE] Next: (-70.0,110.0) dist=60m. 78 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][15] → direct_move(target_x=-70.0, target_y=110.0)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][15] ← [DIRECT] → (-70.0,110.0). Final: (-70.0,109.0). ARRIVED.
+[HAWK] [HAWK][16] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 6 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][16] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: unknown@(-74,43) conf=0.59; unknown@(-66,74) conf=0.21; unknown@(-59,114) conf=0.24; 
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][17] → broadcast(message="New road detected from (-77,114) to (-74,47); Searched area at (-70,110) — no person found.")
+[HAWK] [HAWK][17] ← [BROADCAST] full → New road detected from (-77,114) to (-74,47); Searched area at (-70,110) — no person found.
+[HAWK] [HAWK][18] → coverage_waypoint()
+[HAWK] [HAWK][18] ← [COVERAGE] Next: (-130.0,110.0) dist=60m. 77 waypoints remaining. Use direct_move() to go there.
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] [HAWK][19] → direct_move(target_x=-130, target_y=110)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [TRACKER][7] ← [DIRECT] → (-13.0,-39.0). Final: (-13.0,-38.9). ARRIVED.
+[TRACKER] [TRACKER] ← [HAWK]: Searched area at (-10, 50) — no person found.
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (-69.4,50.0)
+[TRACKER] [TRACKER] ← [HAWK]: Searched area at (-70, 50) — no person found.
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (-70.0,109.0)
+[TRACKER] [TRACKER] ← [HAWK]: New road detected from (-77,114) to (-74,47); Searched area at (-70,110) — no pe
+[TRACKER] [TRACKER][8] → gimbal_sweep()
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 4 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [TRACKER][8] ← [SWEEP] 8 headings scanned.
+[TRACKER]   NEW: road@(-77,114) conf=0.84; road@(-14,-39) conf=0.92; road@(-14,-39) conf=0.54; road@(-
+[TRACKER] [Perception/ugv] 5 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [TRACKER][9] → log_event(event_type="sighting", label="road", x=-13)
+[TRACKER] [TRACKER][9] ← [EVENT] Logged sighting: road at (-13.0,-39.0) conf=0.80
+[HAWK] [HAWK][19] ← [DIRECT] → (-130.0,110.0). Final: (-129.8,110.0). ARRIVED.
+[TRACKER] [TRACKER][10] → broadcast(message="Searched (-13,-39) area — no person found. Roads detected.")
+[TRACKER] [TRACKER][10] ← [BROADCAST] full → Searched (-13,-39) area — no person found. Roads detected.
+[HAWK] [HAWK] ← [TRACKER]: [POSITION] tracker at (-13.0,-38.9)
+[HAWK] [HAWK] ← [TRACKER]: Searched (-13,-39) area — no person found. Roads detected.
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (-129.8,110.0)
+[TRACKER] [Perception/ugv] 1 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[HAWK] [HAWK][20] → gimbal_sweep()
+[TRACKER] [TRACKER][11] → get_next_frontier(goal_hint="church")
+[TRACKER] [TRACKER][11] ← [FRONTIER] Next target: (-13.7,-10.1) dist=29m. explored=182 cells, frontiers=110, coverage=1.3%. Use direct_move() to g
+[TRACKER] [TRACKER][12] → direct_move(target_x=-13.7, target_y=-10.1)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 3 detection(s)
+[HAWK] [HAWK][20] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: road@(-137,114) conf=0.45; road@(-135,103) conf=0.54; road@(-130,102) conf=0.53; road
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 4 detection(s)
+[HAWK] [HAWK][21] → broadcast(message="Detected multiple roads from (-137,114) through (-123,112). Continuing search.")
+[HAWK] [HAWK][21] ← [BROADCAST] full → Detected multiple roads from (-137,114) through (-123,112). Continuing search.
+[HAWK] [HAWK][22] → coverage_waypoint()
+[HAWK] [HAWK][22] ← [COVERAGE] Next: (-130.0,50.0) dist=60m. 76 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][23] → direct_move(target_x=-130.0, target_y=50.0)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)
+[TRACKER] [Perception/ugv] 2 detection(s)
+[HAWK] /home/mihir/Data/hcra/.venv/lib/python3.12/site-packages/transformers/models/grounding_dino/processing_grounding_dino.py:96: FutureWarning: The key `labels` is will return integer ids in `GroundingDinoProcessor.post_process_grounded_object_detection` output since v4.51.0. Use `text_labels` instead to retrieve string object names.
+[HAWK]   warnings.warn(self.message, FutureWarning)
+[HAWK] [Perception/uav] 2 detection(s)

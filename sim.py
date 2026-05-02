@@ -45,7 +45,7 @@ import carb
 from isaacsim.core.api import World
 from isaacsim.core.utils.prims import define_prim
 from isaacsim.storage.native import get_assets_root_path
-from pxr import Gf, UsdGeom
+from pxr import Gf, UsdGeom, UsdShade, Sdf
 
 # Add hcra to path so local imports work
 sys.path.insert(0, "/home/mihir/Data/hcra")
@@ -66,8 +66,31 @@ world.scene.add_default_ground_plane()
 
 env_prim = define_prim("/World/Environment", "Xform")
 env_prim.GetReferences().AddReference(
-    assets_root_path + "/Isaac/Environments/Outdoor/Rivermark/rivermark.usd"
+    assets_root_path + "/Isaac/Environments/Terrains/flat_plane.usd"#Outdoor/Rivermark/rivermark.usd"
 )
+
+# ── Import TSS_batch_0002 scene ───────────────────────────────────────────────
+stage = world.stage
+tss_prim = define_prim("/World/TSS_batch_0002", "Xform")
+tss_prim.GetReferences().AddReference("/home/mihir/Data/hcra/TSS_batch_0002.usdc")
+_tss_xformable = UsdGeom.Xformable(tss_prim)
+_tss_xformable.ClearXformOpOrder()
+_tss_xformable.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(10.0, 10.0, 0.0))
+print("[HCRA] TSS_batch_0002 imported at (10, 10, 10)")
+
+# Override all child materials with white
+_mat = UsdShade.Material.Define(stage, "/World/Materials/WhiteMat")
+_shader = UsdShade.Shader.Define(stage, "/World/Materials/WhiteMat/Shader")
+_shader.CreateIdAttr("UsdPreviewSurface")
+_shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.59, 0.29, 0))
+_shader.CreateInput("roughness",    Sdf.ValueTypeNames.Float).Set(0.4)
+_shader.CreateInput("metallic",     Sdf.ValueTypeNames.Float).Set(0.0)
+_mat.CreateSurfaceOutput().ConnectToSource(_shader.ConnectableAPI(), "surface")
+UsdShade.MaterialBindingAPI.Apply(tss_prim).Bind(
+    _mat, UsdShade.Tokens.strongerThanDescendants
+)
+print("[HCRA] TSS_batch_0002 material overridden → white")
+# ──────────────────────────────────────────────────────────────────────────────
 
 # ── Spawn person near origin ───────────────────────────────────────────────────
 person_prim = define_prim("/World/Person", "Xform")
@@ -87,7 +110,7 @@ print("[HCRA] Person spawned at (19.29, -14.93, 5.74) rot (86.25, 5.147, -77.36)
 ugv = UGV(
     prim_path="/World/Spot",
     name="spot",
-    position=np.array([0.0, 2.0, 6.75]),
+    position=np.array([0.0, 2.0, 3.75]), #6.75 for rivermark
     camera_resolution=(640, 480),
     camera_freq=30,
     enable_lidar=args.lidar,
@@ -97,7 +120,7 @@ ugv = UGV(
 uav = UAV(
     prim_path="/World/UAV",
     name="uav",
-    position=np.array([0.0, 5.0, 25.0]),
+    position=np.array([0.0, 5.0, 15.0]), #25
     camera_resolution=(640, 480),
     camera_freq=30,
     enable_lidar=args.lidar,

@@ -5,9 +5,11 @@ Load FrameProcessor once at startup; call process() each perception tick.
 No isaacim imports — safe to run in the mission process separate from sim.py.
 """
 
+import warnings
+
 import numpy as np
 import torch
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
 
 GDINO_MODEL_ID = "IDEA-Research/grounding-dino-base"
@@ -30,6 +32,12 @@ NAVIGATION_LABELS = (
     "bench . sign . pole . hydrant . mailbox ."
 )
 
+# Box colour palette (cycles by detection index)
+_PALETTE = [
+    "#FF3333", "#33FF57", "#3385FF", "#FF9933",
+    "#CC33FF", "#33FFEE", "#FF33CC", "#FFFF33",
+]
+
 
 class FrameProcessor:
     """Load GDINO once; project 2D detections to world coordinates via depth."""
@@ -47,20 +55,10 @@ class FrameProcessor:
         ).to(self._device)
         print("[FrameProcessor] Ready.")
 
-    def process(
-        self,
-        rgb_np: np.ndarray,       # (H, W, 3|4) uint8
-        depth_np: "np.ndarray | None",  # (H, W) float32 meters; None → skip projection
-        cam_pos: np.ndarray,      # (3,) world position
-        cam_quat: np.ndarray,     # (4,) [w,x,y,z] world orientation
-    ) -> list:
-        """
-        Returns list of (world_x, world_y, label, confidence).
-        Detections with no valid depth are dropped.
-        """
-        if rgb_np.ndim == 3 and rgb_np.shape[2] == 4:
-            rgb_np = rgb_np[:, :, :3]
+    # ── Inference ──────────────────────────────────────────────────────────────
 
+    def _infer(self, rgb_np: np.ndarray) -> tuple[list, list, list]:
+        """Run GDINO on one frame. Returns (boxes, text_labels, scores)."""
         image = Image.fromarray(rgb_np.astype(np.uint8))
         h, w = rgb_np.shape[:2]
 
@@ -70,38 +68,82 @@ class FrameProcessor:
         with torch.no_grad():
             outputs = self._model(**inputs)
 
-        # transformers <4.43 uses box_threshold/text_threshold; newer versions use threshold
-        try:
-            results = self._processor.post_process_grounded_object_detection(
-                outputs,
-                inputs.input_ids,
-                box_threshold=self.threshold,
-                text_threshold=self.threshold,
-                target_sizes=[(h, w)],
-            )[0]
-        except TypeError:
-            results = self._processor.post_process_grounded_object_detection(
-                outputs,
-                inputs.input_ids,
-                threshold=self.threshold,
-                target_sizes=[(h, w)],
-            )[0]
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", category=FutureWarning,
+                                    message=".*labels.*text_labels.*")
+            try:
+                results = self._processor.post_process_grounded_object_detection(
+                    outputs,
+                    inputs.input_ids,
+                    box_threshold=self.threshold,
+                    text_threshold=self.threshold,
+                    target_sizes=[(h, w)],
+                )[0]
+            except TypeError:
+                results = self._processor.post_process_grounded_object_detection(
+                    outputs,
+                    inputs.input_ids,
+                    threshold=self.threshold,
+                    target_sizes=[(h, w)],
+                )[0]
 
-        boxes = results["boxes"].cpu().tolist()
-        labels = results["labels"]
+        boxes  = results["boxes"].cpu().tolist()
+        labels = results.get("text_labels", results.get("labels", []))
         scores = results["scores"].cpu().tolist()
+        return boxes, labels, scores
 
+    # ── World-space projection ─────────────────────────────────────────────────
+
+    def process(
+        self,
+        rgb_np: np.ndarray,
+        depth_np: "np.ndarray | None",
+        cam_pos: np.ndarray,
+        cam_quat: np.ndarray,
+    ) -> list:
+        """Returns list of (world_x, world_y, label, confidence)."""
+        if rgb_np.ndim == 3 and rgb_np.shape[2] == 4:
+            rgb_np = rgb_np[:, :, :3]
+        boxes, labels, scores = self._infer(rgb_np)
+        return self._project(boxes, labels, scores, depth_np, cam_pos, cam_quat)
+
+    def process_annotated(
+        self,
+        rgb_np: np.ndarray,
+        depth_np: "np.ndarray | None",
+        cam_pos: np.ndarray,
+        cam_quat: np.ndarray,
+    ) -> tuple[list, Image.Image]:
+        """Returns (detections, annotated_PIL_image).
+
+        Same as process() but also returns a PIL image with bounding boxes drawn.
+        """
+        if rgb_np.ndim == 3 and rgb_np.shape[2] == 4:
+            rgb_np = rgb_np[:, :, :3]
+        boxes, labels, scores = self._infer(rgb_np)
+        detections = self._project(boxes, labels, scores, depth_np, cam_pos, cam_quat)
+        annotated  = self.draw_boxes(rgb_np, boxes, labels, scores)
+        return detections, annotated
+
+    def _project(
+        self,
+        boxes: list,
+        labels: list,
+        scores: list,
+        depth_np: "np.ndarray | None",
+        cam_pos: np.ndarray,
+        cam_quat: np.ndarray,
+    ) -> list:
+        if depth_np is None:
+            return []
         R_cam = _quat_to_rot_matrix(cam_quat)
         detections = []
-
         for box, label, score in zip(boxes, labels, scores):
             x0, y0, x1, y1 = box
-            box_h = max(1.0, y1 - y0)
+            box_h    = max(1.0, y1 - y0)
             anchor_u = (x0 + x1) / 2.0
             anchor_v = y1 - _ANCHOR_INSET_FRAC * box_h
 
-            if depth_np is None:
-                continue
             d = _sample_depth(depth_np, anchor_u, anchor_v)
             if d is None or d < 0.1 or not np.isfinite(d):
                 continue
@@ -113,8 +155,36 @@ class FrameProcessor:
 
             P_world = R_cam @ np.array([X_cam, Y_cam, Z_cam]) + cam_pos
             detections.append((float(P_world[0]), float(P_world[1]), str(label), float(score)))
-
         return detections
+
+    # ── Visualisation ──────────────────────────────────────────────────────────
+
+    @staticmethod
+    def draw_boxes(
+        rgb_np: np.ndarray,
+        boxes: list,
+        labels: list,
+        scores: list,
+    ) -> Image.Image:
+        """Draw GDINO bounding boxes on the image. Returns a PIL Image."""
+        img  = Image.fromarray(rgb_np.astype(np.uint8))
+        draw = ImageDraw.Draw(img)
+        try:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
+        except (OSError, IOError):
+            font = ImageFont.load_default()
+
+        for i, (box, label, score) in enumerate(zip(boxes, labels, scores)):
+            colour = _PALETTE[i % len(_PALETTE)]
+            x0, y0, x1, y1 = box
+            draw.rectangle([x0, y0, x1, y1], outline=colour, width=2)
+            text = f"{label} {score:.2f}"
+            # Text background
+            bbox = draw.textbbox((x0, y0 - 16), text, font=font)
+            draw.rectangle(bbox, fill=colour)
+            draw.text((x0, y0 - 16), text, fill="white", font=font)
+
+        return img
 
 
 def _sample_depth(depth: np.ndarray, u: float, v: float, window: int = 5) -> "float | None":

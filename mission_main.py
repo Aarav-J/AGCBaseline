@@ -167,7 +167,7 @@ def main():
             agent_cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env={**os.environ},
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
         )
         _stream_process(proc, a.id.upper())
         procs[a.id] = proc

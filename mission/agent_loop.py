@@ -120,13 +120,20 @@ def _parse_peer_nl(text: str, from_id: str) -> list[dict]:
 class PerceptionLoop(threading.Thread):
     def __init__(self, agent_id: str, sog: SOGManager,
                  processor: FrameProcessor, send_cmd: Callable,
-                 poll_interval: float = 1.0):
+                 poll_interval: float = 1.0,
+                 frontier: Optional["FrontierExplorer"] = None,
+                 fov_radius: float = 25.0,
+                 output_dir: str = ""):
         super().__init__(daemon=True, name=f"perception-{agent_id}")
-        self.agent_id = agent_id
-        self._sog = sog
-        self._proc = processor
-        self._send = send_cmd
-        self._poll = poll_interval
+        self.agent_id    = agent_id
+        self._sog        = sog
+        self._proc       = processor
+        self._send       = send_cmd
+        self._poll       = poll_interval
+        self._frontier   = frontier
+        self._fov_radius = fov_radius
+        self._output_dir = output_dir
+        self._frame_idx  = 0
         self._stop = threading.Event()
 
     def stop(self): self._stop.set()
@@ -156,17 +163,39 @@ class PerceptionLoop(threading.Thread):
         cam_quat = np.array(rcp["result"]["orientation_quat"])
 
         rp = self._send({"cmd": "get_pose", "agent": self.agent_id})
-        robot_pos, robot_yaw = (0.0, 0.0), 0.0
+        robot_pos = (0.0, 0.0)
         if rp.get("ok") and rp.get("result"):
             p = rp["result"]["position"]
             robot_pos = (p[0], p[1])
-            w, x, y, z = rp["result"]["orientation_quat"]
-            robot_yaw = math.atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
 
-        dets = self._proc.process(rgb, depth, cam_pos, cam_quat)
+        # Camera yaw from quaternion — horizontal look direction, independent of tilt.
+        # Used for both SOG logging and heading-aware FoV sector marking.
+        w, qx, qy, qz = cam_quat
+        cam_yaw = math.atan2(2*(w*qz + qx*qy), 1 - 2*(qy*qy + qz*qz))
+
+        # Mark covered sector every tick (not just when detections found).
+        # This correctly handles gimbal pan on UAV and body rotation on UGV.
+        if self._frontier is not None:
+            self._frontier.mark_explored_sector(
+                robot_pos[0], robot_pos[1], cam_yaw, range_m=self._fov_radius
+            )
+
+        dets, ann_img = self._proc.process_annotated(rgb, depth, cam_pos, cam_quat)
         if dets:
-            self._sog.update(dets, robot_pos, robot_yaw, source_agent="self")
+            self._sog.update(dets, robot_pos, cam_yaw, source_agent="self")
             print(f"[Perception/{self.agent_id}] {len(dets)} detection(s)")
+
+        # Save annotated frame for every tick that has detections
+        if dets and self._output_dir:
+            try:
+                os.makedirs(self._output_dir, exist_ok=True)
+                path = os.path.join(
+                    self._output_dir, f"det_{self._frame_idx:05d}.jpg"
+                )
+                ann_img.save(path, quality=85)
+            except Exception:
+                pass
+        self._frame_idx += 1
 
 
 # ── ZMQ sim client ────────────────────────────────────────────────────────────
@@ -240,6 +269,7 @@ class ToolContext:
         partner_models: Optional[dict] = None,
         comm_gate: Optional[object] = None,
         data_collector: Optional[object] = None,
+        poll_interval: float = 1.0,
     ):
         self.agent_id    = agent_id
         self.sim_id      = sim_id
@@ -254,6 +284,7 @@ class ToolContext:
         self.sog_interval = sog_interval
         self.done_host   = done_host
         self.done_port   = done_port
+        self.poll_interval = poll_interval
 
         # Comm-gate / ToM
         self.partner_models: dict = partner_models or {}
@@ -313,7 +344,6 @@ class ToolContext:
         self.peer.broadcast(
             f"[POSITION] {self.agent_id} at ({fx:.1f},{fy:.1f})"
         )
-        self.frontier.mark_explored(fx, fy, radius=15.0)
         self.memory.add_explored_zone(f"({fx:.0f},{fy:.0f})")
 
         return arrived, fx, fy, fz
@@ -333,8 +363,6 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             p = r["result"]["position"]
             nx, ny = p[0], p[1]
             ctx.memory.update_position(nx, ny, p[2])
-
-        ctx.frontier.mark_explored(nx, ny, radius=20.0)
 
         if mode == "delta":
             new_objs, upd_objs = ctx.sog.get_objects_delta(conf_threshold=0.05)
@@ -387,7 +415,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         r2 = ctx.send({"cmd": "go_to_position", "agent": ctx.sim_id, "x": tx, "y": ty})
         if not r2.get("ok"):
             return f"[MOVE] Failed: {r2.get('error', '?')}"
-        timeout = max(30.0, distance * 2.0)
+        timeout = max(60.0, distance * 3.0)
         arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
         status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
         return f"[MOVE] {direction} {distance:.0f}m → ({fx:.1f},{fy:.1f}). {status}."
@@ -403,7 +431,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
                       "x": target_x, "y": target_y})
         if not r.get("ok"):
             return f"[DIRECT] Failed: {r.get('error', '?')}"
-        timeout = max(30.0, est * 2.0)
+        timeout = max(60.0, est * 3.0)
         arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
         status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
         return f"[DIRECT] → ({target_x:.1f},{target_y:.1f}). Final: ({fx:.1f},{fy:.1f}). {status}."
@@ -560,6 +588,48 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             f"{ctx.frontier.summary()}. Use direct_move() to go there."
         )
 
+    # ── gimbal_sweep ──────────────────────────────────────────────────────────
+    def gimbal_sweep(headings_deg: list | None = None) -> str:
+        """Rotate camera/body through headings, capturing a perception tick at each."""
+        if headings_deg is None:
+            headings_deg = [0, 45, 90, 135, 180, 225, 270, 315]
+        zmq_cmd = "set_uav_look_heading" if ctx.sim_id == "uav" else "set_ugv_heading"
+        for h in headings_deg:
+            ctx.send({"cmd": zmq_cmd, "heading_deg": h})
+            time.sleep(ctx.poll_interval + 0.3)
+        ctx.send({"cmd": zmq_cmd, "heading_deg": 0})
+        time.sleep(0.2)
+        new_objs, upd_objs = ctx.sog.get_objects_delta()
+        if not new_objs and not upd_objs:
+            return f"[SWEEP] {len(headings_deg)} headings scanned. No new detections."
+        lines = [f"[SWEEP] {len(headings_deg)} headings scanned."]
+        if new_objs:
+            lines.append("  NEW: " + "; ".join(
+                f"{o['label']}@({o['x']:.0f},{o['y']:.0f}) conf={o['confidence']:.2f}"
+                for o in new_objs[:6]
+            ))
+        if upd_objs:
+            lines.append("  UPDATED: " + "; ".join(
+                f"{o['label']}@({o['x']:.0f},{o['y']:.0f})"
+                for o in upd_objs[:4]
+            ))
+        return "\n".join(lines)
+
+    # ── coverage_waypoint ─────────────────────────────────────────────────────
+    def coverage_waypoint() -> str:
+        """Return next unvisited lawnmower-grid waypoint for systematic coverage."""
+        cx, cy, _ = ctx.memory.current_pos
+        wp = ctx.frontier.get_coverage_waypoint(cx, cy)
+        if wp is None:
+            return "[COVERAGE] Grid fully covered. Use get_next_frontier() instead."
+        wx, wy = wp
+        d = math.hypot(wx - cx, wy - cy)
+        remaining = ctx.frontier.coverage_waypoints_remaining()
+        return (
+            f"[COVERAGE] Next: ({wx:.1f},{wy:.1f}) dist={d:.0f}m. "
+            f"{remaining} waypoints remaining. Use direct_move() to go there."
+        )
+
     # ── log_event (replaces update_map) ──────────────────────────────────────
     def log_event(event_type: str, label: str, x: float, y: float,
                   confidence: float, notes: str = "") -> str:
@@ -614,6 +684,8 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
                                    float(a["x"]), float(a["y"]), float(a["confidence"])),
         "broadcast":           lambda a: broadcast(a["message"]),
         "get_next_frontier":   lambda a: get_next_frontier(a.get("goal_hint", "")),
+        "gimbal_sweep":        lambda a: gimbal_sweep(a.get("headings_deg")),
+        "coverage_waypoint":   lambda a: coverage_waypoint(),
         "log_event":           lambda a: log_event(
                                    a["event_type"], a["label"],
                                    float(a["x"]), float(a["y"]),
@@ -694,6 +766,21 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             "parameters": {"type": "object", "properties": {
                 "goal_hint": {"type": "string", "description": "Keywords from the goal to bias scoring"},
             }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "gimbal_sweep",
+            "description": "Rotate camera/body through a list of world-frame headings (degrees), capturing a perception tick at each. Returns SOG delta. Default: 8-point 360° sweep. Use after arriving at a new location before moving on. Follow with broadcast() to share findings with partner.",
+            "parameters": {"type": "object", "properties": {
+                "headings_deg": {
+                    "type": "array", "items": {"type": "number"},
+                    "description": "World-frame headings to sweep (0=E, 90=N, 180=W, 270=S). Omit for full 360° sweep.",
+                },
+            }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "coverage_waypoint",
+            "description": "Return the nearest unvisited waypoint from a systematic lawnmower coverage grid. Use in SEARCH phase (especially aerial) before frontier exploration has enough data. Follow with direct_move() then gimbal_sweep().",
+            "parameters": {"type": "object", "properties": {}, "required": []},
         }},
         {"type": "function", "function": {
             "name": "log_event",
@@ -780,10 +867,18 @@ async def run_agent(
 
     sog       = SOGManager(sim_id)
     processor = FrameProcessor(threshold=threshold)
-    perc      = PerceptionLoop(sim_id, sog, processor, send_cmd, poll_interval)
+    frontier  = FrontierExplorer()
+
+    is_aerial  = (sim_id == "uav")
+    fov_radius = 20.0 if is_aerial else 15.0
+
+    perc = PerceptionLoop(
+        sim_id, sog, processor, send_cmd, poll_interval,
+        frontier=frontier, fov_radius=fov_radius,
+        output_dir=output_dir,
+    )
     perc.start()
 
-    frontier   = FrontierExplorer()
     event_log  = SemanticEventLog(agent_id)
     memory     = WorkingMemory(
         agent_id=agent_id, partner_ids=partner_ids,
@@ -807,6 +902,7 @@ async def run_agent(
         partner_models=partner_models,
         comm_gate=comm_gate,
         data_collector=data_collector,
+        poll_interval=poll_interval,
     )
     tools_schema, tool_dispatch = build_tools(ctx)
 
@@ -842,22 +938,43 @@ async def run_agent(
     caps_desc = f"step size ~{assigned_zone[:30]}"  # crude fallback
 
     def build_system() -> str:
+        aerial_guidance = ""
+        if sim_id == "uav":
+            aerial_guidance = """
+AERIAL SEARCH STRATEGY (early phase, low coverage):
+- At each new position: call gimbal_sweep() to do a full 360° camera scan before moving on.
+- Use coverage_waypoint() → direct_move() → gimbal_sweep() as your primary loop in SEARCH phase.
+  This gives systematic lawnmower coverage (60m spacing) rather than random wandering.
+- Switch to get_next_frontier() once coverage_waypoint() says the grid is fully covered,
+  or when you have a confirmed sighting to investigate.
+- gimbal_sweep() rotates the gimbal (body stays fixed) — use it freely; it's fast (~8-10s).
+"""
         return f"""You are {agent_id.upper()}, a robot agent. Your partner(s): {partner_names}
 MISSION: {goal}
 
 RULES:
 - Each turn: call exactly ONE tool. No commentary-only turns.
 - MOVES BLOCK: move_self/direct_move return only after arrival. Do not call again until returned.
-- After every move, call scan_area(mode='delta') to see new detections.
-- When you detect something mission-critical (conf≥0.6): call report_finding() then broadcast() it.
+- After every move or sweep, call gimbal_sweep() or scan_area(mode='delta') to see new detections.
+
+COMMUNICATION — broadcast() often; your partner is blind to what you see:
+- After every gimbal_sweep() or scan_area() that returns new objects: broadcast() a short summary
+  even for low-confidence or non-target findings (structures, roads help partner build the map).
+- After clearing a zone with nothing found: broadcast() "Searched (x,y) area — no person found."
+- When conf≥0.5 on any person/human: call report_finding() then broadcast() immediately.
 - When a peer broadcasts a detection with coordinates: call report_peer_finding() to log it.
-- Use get_next_frontier() when unsure where to go — it avoids areas your partner covered.
-- Use log_event() to record important observations; query_events() to recall them.
-- Broadcast position updates periodically (auto-sent after each move, but add context if useful).
-- MISSION COMPLETE: only when mission objective is physically verified. Broadcast '[MISSION COMPLETE] <summary>'.
+- Do NOT repeat the same broadcast twice. Keep messages short (one line).
 
-SCALE: Environment is 400-600m across. Large steps: aerial 60-100m, ground 30-50m.
+SEARCH COORDINATION:
+- Use coverage_waypoint() and get_next_frontier() — both avoid areas your partner has covered.
+- If your partner just broadcast a sighting, navigate toward it to verify/assist.
 
+LOGGING:
+- Use log_event() for landmarks and anomalies; query_events() to recall.
+- MISSION COMPLETE: only when the person is physically confirmed. Broadcast '[MISSION COMPLETE] <summary>'.
+
+SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
+{aerial_guidance}
 {memory.to_header(event_log.header_summary())}"""
 
     # ── Message buffer ────────────────────────────────────────────────────────
@@ -962,10 +1079,14 @@ SCALE: Environment is 400-600m across. Large steps: aerial 60-100m, ground 30-50
         if memory.mission_phase == MissionPhase.COMPLETE:
             break
 
-        # Build context with fresh system header
+        # Build context with fresh system header.
+        # Trim the front of the buffer so it never starts with a 'tool' message —
+        # OpenAI requires every tool result to be preceded by an assistant tool_calls turn.
         sys_content = build_system()
-        buffer      = messages[-(memory.BUFFER_TURNS * 2):]
-        full_msgs   = [{"role": "system", "content": sys_content}] + buffer
+        buffer = messages[-(memory.BUFFER_TURNS * 2):]
+        while buffer and buffer[0]["role"] == "tool":
+            buffer = buffer[1:]
+        full_msgs = [{"role": "system", "content": sys_content}] + buffer
 
         try:
             ast_msg, tool_msgs, done, text_out = await _llm_turn(
@@ -1008,7 +1129,15 @@ SCALE: Environment is 400-600m across. Large steps: aerial 60-100m, ground 30-50
     print(f"[{agent_id.upper()}] Finished after {turn} turns.")
 
 
+_MODEL_ALIASES = {
+    "openai":    "gpt-4o",
+    "gpt4":      "gpt-4o",
+    "anthropic": "claude-sonnet-4-6",
+    "claude":    "claude-sonnet-4-6",
+}
+
 async def _llm_turn(model, messages, tools, tool_dispatch, agent_id, turn):
+    model = _MODEL_ALIASES.get(model.lower(), model)
     if "claude" in model.lower():
         return await _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn)
     return await _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn)

@@ -262,6 +262,106 @@ class FrontierExplorer:
 
         return tx, ty
 
+    # ── Heading-aware sector marking ──────────────────────────────────────────
+
+    def mark_explored_sector(
+        self,
+        x: float,
+        y: float,
+        heading_rad: float,
+        fov_half_rad: float = 0.9,
+        range_m: float = 25.0,
+    ) -> None:
+        """Mark a pie-sector wedge as explored based on camera heading and FoV.
+
+        fov_half_rad: half the horizontal FoV in radians (default ≈52° for 640px/fx=244).
+        range_m:      maximum detection range.
+        """
+        ri = int(range_m / self._res) + 1
+        gi0, gj0 = self._to_grid(x, y)
+        for di in range(-ri, ri + 1):
+            for dj in range(-ri, ri + 1):
+                dist = math.hypot(di, dj) * self._res
+                if dist > range_m:
+                    continue
+                cell = (gi0 + di, gj0 + dj)
+                if not (0 <= cell[0] < self._n and 0 <= cell[1] < self._n):
+                    continue
+                if dist < self._res:
+                    # Agent's own cell — always explored
+                    self._explored.add(cell)
+                    continue
+                wx, wy = self._to_world(gi0 + di, gj0 + dj)
+                angle = math.atan2(wy - y, wx - x)
+                diff = (angle - heading_rad + math.pi) % (2 * math.pi) - math.pi
+                if abs(diff) <= fov_half_rad:
+                    self._explored.add(cell)
+
+    # ── Systematic coverage grid ───────────────────────────────────────────────
+
+    def _make_coverage_grid(self, spacing: float, bounds: float) -> list:
+        """Generate a lawnmower boustrophedon grid within ±bounds."""
+        pts = []
+        row = 0
+        y = -bounds
+        while y <= bounds + spacing * 0.1:
+            xs = []
+            x = -bounds
+            while x <= bounds + spacing * 0.1:
+                xs.append(x)
+                x += spacing
+            if row % 2 == 1:
+                xs = xs[::-1]
+            for xv in xs:
+                pts.append((xv, y))
+            y += spacing
+            row += 1
+        return pts
+
+    def get_coverage_waypoint(
+        self,
+        current_x: float,
+        current_y: float,
+        spacing: float = 60.0,
+        bounds: float = 250.0,
+    ) -> Optional[tuple[float, float]]:
+        """Return the nearest unvisited lawnmower waypoint.
+
+        A waypoint is considered visited once any perception tick has covered
+        its grid cell via mark_explored_sector(). Use in early SEARCH phase
+        before reactive frontier exploration has enough data.
+        """
+        cache_key = (spacing, bounds)
+        if not hasattr(self, "_cov_cache") or self._cov_cache[0] != cache_key:
+            self._cov_cache = (cache_key, self._make_coverage_grid(spacing, bounds))
+        grid = self._cov_cache[1]
+
+        best: Optional[tuple[float, float]] = None
+        best_dist = float("inf")
+        for wx, wy in grid:
+            gi, gj = self._to_grid(wx, wy)
+            if (gi, gj) in self._explored:
+                continue
+            d = math.hypot(wx - current_x, wy - current_y)
+            if d > spacing * 0.25 and d < best_dist:
+                best_dist = d
+                best = (wx, wy)
+        return best
+
+    def coverage_waypoints_remaining(
+        self, spacing: float = 60.0, bounds: float = 250.0
+    ) -> int:
+        """Count unvisited waypoints in the coverage grid."""
+        cache_key = (spacing, bounds)
+        if not hasattr(self, "_cov_cache") or self._cov_cache[0] != cache_key:
+            self._cov_cache = (cache_key, self._make_coverage_grid(spacing, bounds))
+        return sum(
+            1 for wx, wy in self._cov_cache[1]
+            if (self._to_grid(wx, wy)) not in self._explored
+        )
+
+    # ── Coverage stats ─────────────────────────────────────────────────────────
+
     def coverage_fraction(self) -> float:
         total = self._n * self._n - len(self._occupied)
         if total <= 0:
