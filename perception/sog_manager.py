@@ -82,6 +82,9 @@ class SOGManager:
         self._path_step: int = 0
         # Maps (label, grid_x_bucket, grid_y_bucket) → source_agent string.
         self._source_map: dict[tuple, str] = {}
+        # Metric source records used after SOG object merging. Bucket keys can
+        # drift when detections are merged, so keep the original points too.
+        self._source_points: list[dict] = []
         # Snapshot used by get_objects_delta() to return only new/changed detections.
         # Maps object key → confidence at last delta call.
         self._delta_snapshot: dict[str, float] = {}
@@ -116,6 +119,7 @@ class SOGManager:
         robot_pos: tuple,
         robot_yaw_rad: float = 0.0,
         source_agent: str = "self",
+        record_robot_position: bool = True,
     ) -> None:
         """Update SOG with world-space detections. Thread-safe.
 
@@ -139,20 +143,22 @@ class SOGManager:
 
         with self._lock:
             self._sog.update_map_global(detections, CLASS_MAP)
-            self._capture_count += 1
-            self._robot_positions.append({
-                "capture_id": self._capture_count,
-                "x":       float(robot_pos[0]),
-                "y":       float(robot_pos[1]),
-                "yaw_rad": float(robot_yaw_rad),
-                "yaw_deg": float(math.degrees(robot_yaw_rad)),
-            })
+            if record_robot_position:
+                self._capture_count += 1
+                self._robot_positions.append({
+                    "capture_id": self._capture_count,
+                    "x":       float(robot_pos[0]),
+                    "y":       float(robot_pos[1]),
+                    "yaw_rad": float(robot_yaw_rad),
+                    "yaw_deg": float(math.degrees(robot_yaw_rad)),
+                })
             # Record source for each detection (bucketed to 2m for deduplication)
             for gx, gy, label, _conf in detections:
                 key = (label, int(gx / 2), int(gy / 2))
                 # "self" beats peer (direct observation is authoritative)
                 if source_agent == "self" or key not in self._source_map:
                     self._source_map[key] = source_agent
+                self._upsert_source_point(label, gx, gy, source_agent)
 
     def inject_peer_detection(
         self,
@@ -171,9 +177,57 @@ class SOGManager:
             robot_pos=(x, y),
             robot_yaw_rad=0.0,
             source_agent=source_agent,
+            record_robot_position=False,
         )
 
-    def get_objects(self, conf_threshold: float = 0.05) -> list:
+    def _upsert_source_point(
+        self, label: str, x: float, y: float, source_agent: str
+    ) -> None:
+        """Track source near the raw detection point; direct observation wins."""
+        for point in self._source_points:
+            if point["label"] != label:
+                continue
+            if math.hypot(point["x"] - x, point["y"] - y) <= 4.0:
+                point["x"] = float(x)
+                point["y"] = float(y)
+                if source_agent == "self" or point["source"] != "self":
+                    point["source"] = source_agent
+                return
+        self._source_points.append({
+            "label": label,
+            "x": float(x),
+            "y": float(y),
+            "source": source_agent,
+        })
+
+    @staticmethod
+    def _resolve_source_for_object(
+        obj: dict,
+        source_map: dict[tuple, str],
+        source_points: list[dict],
+    ) -> str:
+        key = (obj["label"], int(obj["x"] / 2), int(obj["y"] / 2))
+        bucket_source = source_map.get(key)
+        nearest_source = None
+        nearest_dist = float("inf")
+        for point in source_points:
+            if point["label"] != obj["label"]:
+                continue
+            dist = math.hypot(point["x"] - obj["x"], point["y"] - obj["y"])
+            if dist < nearest_dist:
+                nearest_dist = dist
+                nearest_source = point["source"]
+        if nearest_source is not None and nearest_dist <= 6.0:
+            if nearest_source == "self" or bucket_source is None:
+                return nearest_source
+            return bucket_source
+        return bucket_source or "self"
+
+    def get_objects(
+        self,
+        conf_threshold: float = 0.05,
+        include_peer: bool = True,
+    ) -> list:
         """Return all discovered objects with source_agent field. Thread-safe."""
         with self._lock:
             objects = self._sog.get_discovered_objects(
@@ -183,15 +237,22 @@ class SOGManager:
                 merge_radius=4.0,
             )
             source_map_copy = dict(self._source_map)
+            source_points_copy = list(self._source_points)
 
         for obj in objects:
-            key = (obj["label"], int(obj["x"] / 2), int(obj["y"] / 2))
-            obj["source"] = source_map_copy.get(key, "self")
+            obj["source"] = self._resolve_source_for_object(
+                obj, source_map_copy, source_points_copy
+            )
+
+        if not include_peer:
+            objects = [obj for obj in objects if obj.get("source") == "self"]
 
         return objects
 
     def get_objects_delta(
-        self, conf_threshold: float = 0.05
+        self,
+        conf_threshold: float = 0.05,
+        include_peer: bool = True,
     ) -> tuple[list, list]:
         """
         Return (new_objects, updated_objects) since the last call to this method.
@@ -202,7 +263,7 @@ class SOGManager:
         Calling this resets the snapshot for next call.
         Use scan_area(mode='delta') to surface only fresh detections.
         """
-        current = self.get_objects(conf_threshold)
+        current = self.get_objects(conf_threshold, include_peer=include_peer)
         new_snap: dict[str, float] = {}
         new_objs, upd_objs = [], []
 

@@ -370,7 +370,14 @@ class ToolContext:
     _SETTLE_SPEED_MS  = 0.15   # m/s
     _SETTLE_TIMEOUT_S = 5.0    # max seconds to wait for oscillations to damp
 
-    def _wait_for_arrival(self, timeout_s: float) -> tuple[bool, float, float, float]:
+    def _relaxed_arrival_tolerance(self) -> float:
+        return 2.0 if self.sim_id == "uav" else 1.0
+
+    def _wait_for_arrival(
+        self,
+        timeout_s: float,
+        target_xy: "tuple[float, float] | None" = None,
+    ) -> tuple[bool, float, float, float]:
         """Poll is_at_goal until arrived or timeout, then wait for physics to settle.
         Returns (arrived, x, y, z).
         """
@@ -396,17 +403,27 @@ class ToolContext:
                 time.sleep(0.3)
 
         r2 = self.send({"cmd": "get_pose", "agent": self.sim_id})
-        fx, fy, fz = 0.0, 0.0, 0.0
+        fx, fy, fz = self.memory.current_pos
+        pose_ok = False
         if r2.get("ok") and r2.get("result"):
             p = r2["result"]["position"]
             fx, fy, fz = p[0], p[1], p[2]
             self.memory.update_position(fx, fy, fz)
+            pose_ok = True
+
+        if target_xy is not None and pose_ok:
+            final_dist = math.hypot(fx - target_xy[0], fy - target_xy[1])
+            if final_dist <= self._relaxed_arrival_tolerance():
+                arrived = True
+            elif not arrived:
+                self.frontier.mark_blocked(target_xy[0], target_xy[1])
 
         # Auto-heartbeat: broadcast position to all peers after every move
-        self.peer.broadcast(
-            f"[POSITION] {self.agent_id} at ({fx:.1f},{fy:.1f})"
-        )
-        self.memory.add_explored_zone(f"({fx:.0f},{fy:.0f})")
+        if pose_ok:
+            self.peer.broadcast(
+                f"[POSITION] {self.agent_id} at ({fx:.1f},{fy:.1f})"
+            )
+            self.memory.add_explored_zone(f"({fx:.0f},{fy:.0f})")
 
         return arrived, fx, fy, fz
 
@@ -415,6 +432,14 @@ class ToolContext:
 
 def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
     """Returns (tools_schema, dispatch_dict)."""
+
+    def _peer_positions() -> dict[str, tuple[float, float]]:
+        positions: dict[str, tuple[float, float]] = {}
+        for pid, status in ctx.memory.peer_status.items():
+            m = _COORD_RE.search(status)
+            if m:
+                positions[pid] = (float(m.group(1)), float(m.group(2)))
+        return positions
 
     # ── scan_area ─────────────────────────────────────────────────────────────
     def scan_area(mode: str = "full") -> str:
@@ -426,7 +451,10 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             ctx.memory.update_position(nx, ny, p[2])
 
         if mode == "delta":
-            new_objs, upd_objs = ctx.sog.get_objects_delta(conf_threshold=0.05)
+            new_objs, upd_objs = ctx.sog.get_objects_delta(
+                conf_threshold=0.05,
+                include_peer=False,
+            )
             objects = new_objs + upd_objs
             if not objects:
                 return f"[SOG DELTA at ({nx:.1f},{ny:.1f})] No new detections since last scan."
@@ -482,7 +510,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         if not r2.get("ok"):
             return f"[MOVE] Failed: {r2.get('error', '?')}"
         timeout = max(60.0, distance * 3.0)
-        arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
+        arrived, fx, fy, _ = ctx._wait_for_arrival(timeout, target_xy=(tx, ty))
         status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
         return f"[MOVE] {direction} {distance:.0f}m → ({fx:.1f},{fy:.1f}). {status}."
 
@@ -498,7 +526,10 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         if not r.get("ok"):
             return f"[DIRECT] Failed: {r.get('error', '?')}"
         timeout = max(60.0, est * 3.0)
-        arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
+        arrived, fx, fy, _ = ctx._wait_for_arrival(
+            timeout,
+            target_xy=(target_x, target_y),
+        )
         status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
         return f"[DIRECT] → ({target_x:.1f},{target_y:.1f}). Final: ({fx:.1f},{fy:.1f}). {status}."
 
@@ -632,11 +663,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
     def get_next_frontier(goal_hint: str = "") -> str:
         cx, cy, _ = ctx.memory.current_pos
         objects    = ctx.sog.get_objects(conf_threshold=0.05)
-        peer_pos: dict[str, tuple[float, float]] = {}
-        for pid, status in ctx.memory.peer_status.items():
-            m = _COORD_RE.search(status)
-            if m:
-                peer_pos[pid] = (float(m.group(1)), float(m.group(2)))
+        peer_pos = _peer_positions()
 
         wp = ctx.frontier.get_next_frontier(
             current_x=cx, current_y=cy,
@@ -673,7 +700,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             time.sleep(ctx.poll_interval + 0.3)
         ctx.send({"cmd": zmq_cmd, "heading_deg": 0})
         time.sleep(0.2)
-        new_objs, upd_objs = ctx.sog.get_objects_delta()
+        new_objs, upd_objs = ctx.sog.get_objects_delta(include_peer=False)
         if not new_objs and not upd_objs:
             return f"[SWEEP] {len(headings_deg)} headings scanned. No new detections."
         lines = [f"[SWEEP] {len(headings_deg)} headings scanned."]
@@ -693,7 +720,14 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
     def coverage_waypoint() -> str:
         """Return next unvisited lawnmower-grid waypoint for systematic coverage."""
         cx, cy, _ = ctx.memory.current_pos
-        wp = ctx.frontier.get_coverage_waypoint(cx, cy)
+        objects = ctx.sog.get_objects(conf_threshold=0.05)
+        peer_pos = _peer_positions()
+        wp = ctx.frontier.get_coverage_waypoint(
+            cx,
+            cy,
+            sog_objects=objects,
+            peer_positions=peer_pos or None,
+        )
         ctx._wp_call_count += 1
         if wp is None:
             return "[COVERAGE] Grid fully covered. Use get_next_frontier() instead."

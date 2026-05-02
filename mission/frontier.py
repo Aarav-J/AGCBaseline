@@ -33,6 +33,7 @@ class FrontierExplorer:
         self._explored: set[tuple[int, int]] = set()
         self._occupied: set[tuple[int, int]] = set()
         self._peer_explored: dict[str, set[tuple[int, int]]] = {}
+        self._blocked: set[tuple[int, int]] = set()
 
     # ── Coordinate helpers ────────────────────────────────────────────────────
 
@@ -67,6 +68,20 @@ class FrontierExplorer:
     def mark_obstacle(self, x: float, y: float, radius: float = 4.0) -> None:
         self._mark_cells(x, y, radius, self._occupied)
 
+    def mark_blocked(self, x: float, y: float, radius: float = 8.0) -> None:
+        """Mark a failed navigation target so planners do not keep retrying it."""
+        self._mark_cells(x, y, radius, self._blocked)
+
+    def _is_blocked(self, cell: tuple[int, int]) -> bool:
+        return cell in self._occupied or cell in self._blocked
+
+    def _sync_obstacles_from_sog(self, sog_objects: Optional[list[dict]]) -> None:
+        if not sog_objects:
+            return
+        for obj in sog_objects:
+            if obj.get("label") in ("building", "structure", "wall", "fence"):
+                self.mark_obstacle(obj["x"], obj["y"], radius=5.0)
+
     def _mark_cells(
         self,
         x: float,
@@ -97,7 +112,7 @@ class FrontierExplorer:
                     0 <= nb[0] < self._n
                     and 0 <= nb[1] < self._n
                     and nb not in self._explored
-                    and nb not in self._occupied
+                    and not self._is_blocked(nb)
                 ):
                     frontiers.append(nb)
         return list(set(frontiers))
@@ -175,11 +190,7 @@ class FrontierExplorer:
 
         Returns None if no frontiers remain (zone fully covered).
         """
-        # Sync obstacle cells from SOG
-        if sog_objects:
-            for obj in sog_objects:
-                if obj.get("label") in ("building", "structure", "wall", "fence"):
-                    self.mark_obstacle(obj["x"], obj["y"], radius=5.0)
+        self._sync_obstacles_from_sog(sog_objects)
 
         # Mark peer explored areas if their positions are known
         if peer_positions:
@@ -243,24 +254,35 @@ class FrontierExplorer:
     ) -> tuple[float, float]:
         """Fallback when no mapped frontiers exist — use zone-based start."""
         zl = assigned_zone.lower() if assigned_zone else ""
+        candidates = []
         if "north" in zl:
-            tx, ty = current_x, max(current_y + 60.0, 60.0)
+            candidates.append((current_x, max(current_y + 60.0, 60.0)))
         elif "south" in zl:
-            tx, ty = current_x, min(current_y - 60.0, -60.0)
+            candidates.append((current_x, min(current_y - 60.0, -60.0)))
         elif "east" in zl:
-            tx, ty = max(current_x + 60.0, 60.0), current_y
+            candidates.append((max(current_x + 60.0, 60.0), current_y))
         elif "west" in zl:
-            tx, ty = min(current_x - 60.0, -60.0), current_y
+            candidates.append((min(current_x - 60.0, -60.0), current_y))
         else:
-            tx, ty = current_x + 70.0, current_y
+            candidates.append((current_x + 70.0, current_y))
+
+        for dx, dy in ((0.0, 0.0), (40.0, 0.0), (-40.0, 0.0), (0.0, 40.0), (0.0, -40.0)):
+            bx, by = candidates[0]
+            candidates.append((bx + dx, by + dy))
 
         # Nudge away from peer to avoid overlap
-        if peer_positions:
-            for px, py in peer_positions.values():
-                if math.hypot(tx - px, ty - py) < 30.0:
-                    tx += 40.0
+        for tx, ty in candidates:
+            cell = self._to_grid(tx, ty)
+            if self._is_blocked(cell):
+                continue
+            if peer_positions and any(
+                math.hypot(tx - px, ty - py) < 30.0
+                for px, py in peer_positions.values()
+            ):
+                continue
+            return tx, ty
 
-        return tx, ty
+        return candidates[0]
 
     # ── Heading-aware sector marking ──────────────────────────────────────────
 
@@ -324,6 +346,8 @@ class FrontierExplorer:
         current_y: float,
         spacing: float = 60.0,
         bounds: float = 100.0,
+        sog_objects: Optional[list[dict]] = None,
+        peer_positions: Optional[dict[str, tuple[float, float]]] = None,
     ) -> Optional[tuple[float, float]]:
         """Return the nearest unvisited lawnmower waypoint.
 
@@ -335,12 +359,20 @@ class FrontierExplorer:
         if not hasattr(self, "_cov_cache") or self._cov_cache[0] != cache_key:
             self._cov_cache = (cache_key, self._make_coverage_grid(spacing, bounds))
         grid = self._cov_cache[1]
+        self._sync_obstacles_from_sog(sog_objects)
+        peer_claimed = set()
+        if peer_positions:
+            for pid, (px, py) in peer_positions.items():
+                self.mark_peer_explored(px, py, radius=15.0, agent_id=pid)
+            peer_claimed = set().union(*self._peer_explored.values()) if self._peer_explored else set()
 
         best: Optional[tuple[float, float]] = None
         best_dist = float("inf")
         for wx, wy in grid:
             gi, gj = self._to_grid(wx, wy)
             if (gi, gj) in self._explored:
+                continue
+            if self._is_blocked((gi, gj)) or (gi, gj) in peer_claimed:
                 continue
             d = math.hypot(wx - current_x, wy - current_y)
             if d > spacing * 0.25 and d < best_dist:
@@ -357,7 +389,10 @@ class FrontierExplorer:
             self._cov_cache = (cache_key, self._make_coverage_grid(spacing, bounds))
         return sum(
             1 for wx, wy in self._cov_cache[1]
-            if (self._to_grid(wx, wy)) not in self._explored
+            if (
+                self._to_grid(wx, wy) not in self._explored
+                and not self._is_blocked(self._to_grid(wx, wy))
+            )
         )
 
     # ── Coverage stats ─────────────────────────────────────────────────────────
@@ -373,5 +408,6 @@ class FrontierExplorer:
         return (
             f"explored={len(self._explored)} cells, "
             f"frontiers={len(frontiers)}, "
+            f"blocked={len(self._blocked)} cells, "
             f"coverage={self.coverage_fraction():.1%}"
         )

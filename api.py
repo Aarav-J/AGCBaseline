@@ -101,13 +101,13 @@ class OrchestratorAPI:
         """
         if agent == "uav":
             if self._uav_goal is None:
-                return True
+                return False
             t = tol if tol is not None else 1.0
             return self._uav_planner.is_complete(self._uav.get_position(), tol=t)
 
         elif agent == "ugv":
             if self._ugv_goal is None:
-                return True
+                return False
             t = tol if tol is not None else 0.15
             pos = self._ugv.get_position()
             return float(np.linalg.norm(pos[:2] - self._ugv_goal)) < t
@@ -205,6 +205,8 @@ class OrchestratorAPI:
             "ugv": self._ugv.get_status(),
             "uav_at_goal": self.is_at_goal("uav"),
             "ugv_at_goal": self.is_at_goal("ugv"),
+            "uav_has_goal": self._uav_goal is not None,
+            "ugv_has_goal": self._ugv_goal is not None,
             "n_obstacles": len(self._obstacles),
         }
 
