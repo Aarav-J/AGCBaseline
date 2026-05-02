@@ -1,0 +1,1117 @@
+"""
+Shared autonomous agent loop for HCRA agent processes.
+
+All improvements applied:
+  1. Shared event lists moved to ToolContext (no module-level mutable state)
+  2. Registry-based peer discovery (N-agent ready)
+  3. Auto-parse peer NL for coordinates/detections → silent SOG/memory update
+  4. Live position heartbeat after every move
+  5. MISSION COMPLETE broadcast + ZMQ done signal to mission_main
+  7. scan_area() delta mode (only new/updated detections since last scan)
+  8. Mission phases (SEARCH→APPROACH→VERIFY→COMPLETE/REASSIGN)
+  + Semantic event log replaces HAZARD/CLEAR binary map
+  + Theory-of-Mind comm gate (learned or entropy-based)
+"""
+
+import asyncio
+import json
+import math
+import os
+import re
+import sys
+import threading
+import time
+from typing import Callable, Optional
+
+import numpy as np
+from PIL import Image
+
+_HCRA_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, _HCRA_DIR)
+
+from perception.frame_processor import FrameProcessor
+from perception.sog_manager import SOGManager, CLASS_MAP
+from mission.working_memory import WorkingMemory, MissionPhase
+from mission.frontier import FrontierExplorer
+from mission.peer_comm import PeerComm
+from mission.semantic_events import SemanticEventLog
+
+# Comm-gate imports are optional at load time; used only when --comm-gate or
+# --collect-data is passed.  Importing here so type-checkers see the names.
+try:
+    from learning.partner_model import PartnerBeliefModel
+    from learning.comm_state import CommState, extract_comm_state
+    from learning.comm_gate import CommGateBase, AlwaysBroadcastGate
+    from learning.data_collector import DataCollector
+    _LEARNING_AVAILABLE = True
+except ImportError:
+    _LEARNING_AVAILABLE = False
+    PartnerBeliefModel = None   # type: ignore
+    CommGateBase       = None   # type: ignore
+    DataCollector      = None   # type: ignore
+
+import matplotlib
+matplotlib.use("Agg")
+
+# ── NL auto-parser ────────────────────────────────────────────────────────────
+
+_COORD_RE  = re.compile(r'\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)')
+_CONF_RE   = re.compile(r'conf(?:idence)?[=:\s]+(\d*\.?\d+)')
+_POS_TAG   = re.compile(r'\[POSITION\]', re.IGNORECASE)
+_DONE_TAG  = re.compile(r'\[MISSION COMPLETE\]', re.IGNORECASE)
+
+# All known labels, sorted longest-first to avoid "can" matching before "trash can"
+_KNOWN_LABELS = sorted(
+    (k for k in CLASS_MAP if k != "unknown"),
+    key=len, reverse=True,
+)
+
+
+def _parse_peer_nl(text: str, from_id: str) -> list[dict]:
+    """
+    Extract structured events from a peer NL message without NLP.
+    Returns list of dicts with type in {"position", "detection", "done"}.
+    """
+    results = []
+    text_lower = text.lower()
+
+    # [POSITION] hawk at (80.0, 40.0)
+    if _POS_TAG.search(text):
+        m = _COORD_RE.search(text)
+        if m:
+            results.append({
+                "type": "position",
+                "agent": from_id,
+                "x": float(m.group(1)),
+                "y": float(m.group(2)),
+            })
+        return results   # position messages don't contain detections
+
+    # [MISSION COMPLETE]
+    if _DONE_TAG.search(text):
+        results.append({"type": "done", "agent": from_id})
+
+    # Detections: look for known labels + coordinates
+    scratch = text_lower
+    for label in _KNOWN_LABELS:
+        if label in scratch:
+            m = _COORD_RE.search(text)
+            if m:
+                conf_m = _CONF_RE.search(text_lower[max(0, text_lower.find(label) - 20):])
+                conf = float(conf_m.group(1)) if conf_m else 0.6
+                if conf > 1.0:
+                    conf /= 100.0
+                results.append({
+                    "type": "detection",
+                    "label": label,
+                    "x": float(m.group(1)),
+                    "y": float(m.group(2)),
+                    "confidence": min(1.0, conf),
+                    "source": from_id,
+                })
+                # Remove label from scratch to avoid re-matching substrings
+                scratch = scratch.replace(label, " " * len(label), 1)
+
+    return results
+
+
+# ── Perception loop ───────────────────────────────────────────────────────────
+
+class PerceptionLoop(threading.Thread):
+    def __init__(self, agent_id: str, sog: SOGManager,
+                 processor: FrameProcessor, send_cmd: Callable,
+                 poll_interval: float = 1.0):
+        super().__init__(daemon=True, name=f"perception-{agent_id}")
+        self.agent_id = agent_id
+        self._sog = sog
+        self._proc = processor
+        self._send = send_cmd
+        self._poll = poll_interval
+        self._stop = threading.Event()
+
+    def stop(self): self._stop.set()
+
+    def run(self):
+        print(f"[Perception/{self.agent_id}] Started.")
+        while not self._stop.is_set():
+            try:
+                self._tick()
+            except Exception as e:
+                print(f"[Perception/{self.agent_id}] {e}")
+            time.sleep(self._poll)
+
+    def _tick(self):
+        r = self._send({"cmd": "get_camera_frame", "agent": self.agent_id})
+        if not r.get("ok") or r.get("result") is None:
+            return
+        rgb = np.array(r["result"], dtype=np.uint8)
+
+        rd = self._send({"cmd": "get_depth_frame", "agent": self.agent_id})
+        depth = np.array(rd["result"], dtype=np.float32) if rd.get("ok") and rd.get("result") else None
+
+        rcp = self._send({"cmd": "get_camera_pose", "agent": self.agent_id})
+        if not rcp.get("ok") or not rcp.get("result"):
+            return
+        cam_pos  = np.array(rcp["result"]["position"])
+        cam_quat = np.array(rcp["result"]["orientation_quat"])
+
+        rp = self._send({"cmd": "get_pose", "agent": self.agent_id})
+        robot_pos, robot_yaw = (0.0, 0.0), 0.0
+        if rp.get("ok") and rp.get("result"):
+            p = rp["result"]["position"]
+            robot_pos = (p[0], p[1])
+            w, x, y, z = rp["result"]["orientation_quat"]
+            robot_yaw = math.atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
+
+        dets = self._proc.process(rgb, depth, cam_pos, cam_quat)
+        if dets:
+            self._sog.update(dets, robot_pos, robot_yaw, source_agent="self")
+            print(f"[Perception/{self.agent_id}] {len(dets)} detection(s)")
+
+
+# ── ZMQ sim client ────────────────────────────────────────────────────────────
+
+def make_sim_client(host: str, port: int):
+    import zmq
+    ctx  = zmq.Context()
+    sock = ctx.socket(zmq.REQ)
+    sock.connect(f"tcp://{host}:{port}")
+    lock = threading.Lock()
+
+    def send_cmd(cmd: dict) -> dict:
+        with lock:
+            sock.send_json(cmd)
+            return sock.recv_json()
+
+    def close():
+        sock.close(); ctx.term()
+
+    return send_cmd, close
+
+
+# ── Done signal sender ────────────────────────────────────────────────────────
+
+def send_done_signal(agent_id: str, done_host: str, done_port: int) -> None:
+    """Push a done signal to mission_main's PULL socket."""
+    if not done_port:
+        return
+    try:
+        import zmq
+        ctx  = zmq.Context.instance()
+        sock = ctx.socket(zmq.PUSH)
+        sock.connect(f"tcp://{done_host}:{done_port}")
+        sock.send_json({"type": "done", "agent": agent_id, "ts": time.time()})
+        time.sleep(0.1)   # let message flush before we exit
+        sock.close()
+    except Exception as e:
+        print(f"[{agent_id.upper()}] Done signal failed: {e}")
+
+
+# ── Tool context ──────────────────────────────────────────────────────────────
+
+_DIR_VECS = {
+    "north":     (0.0,    1.0),  "south":     (0.0,   -1.0),
+    "east":      (1.0,    0.0),  "west":      (-1.0,   0.0),
+    "northeast": (0.7071, 0.7071), "northwest": (-0.7071, 0.7071),
+    "southeast": (0.7071,-0.7071), "southwest": (-0.7071,-0.7071),
+}
+
+def _compass(deg: float) -> str:
+    labels = ["E","NE","N","NW","W","SW","S","SE"]
+    return labels[int((deg % 360 + 22.5) / 45) % 8]
+
+
+class ToolContext:
+    def __init__(
+        self,
+        agent_id: str,
+        sim_id: str,
+        send_cmd: Callable,
+        sog: SOGManager,
+        frontier: FrontierExplorer,
+        memory: WorkingMemory,
+        peer_comm: PeerComm,
+        event_log: SemanticEventLog,
+        goal: str,
+        output_dir: str,
+        sog_interval: float,
+        done_host: str,
+        done_port: int,
+        partner_models: Optional[dict] = None,
+        comm_gate: Optional[object] = None,
+        data_collector: Optional[object] = None,
+    ):
+        self.agent_id    = agent_id
+        self.sim_id      = sim_id
+        self.send        = send_cmd
+        self.sog         = sog
+        self.frontier    = frontier
+        self.memory      = memory
+        self.peer        = peer_comm
+        self.events      = event_log
+        self.goal        = goal
+        self.output_dir  = output_dir
+        self.sog_interval = sog_interval
+        self.done_host   = done_host
+        self.done_port   = done_port
+
+        # Comm-gate / ToM
+        self.partner_models: dict = partner_models or {}
+        self.comm_gate           = comm_gate       # CommGateBase or None
+        self.data_collector      = data_collector  # DataCollector or None
+        self.mission_start_time  = time.time()
+        self._last_broadcast_time = self.mission_start_time - 120.0  # fresh at start
+        self._broadcast_count    = 0
+
+        self._save_count   = 0
+        self._last_sog_save = time.time()
+
+    def maybe_save_sog(self) -> None:
+        now = time.time()
+        if now - self._last_sog_save < self.sog_interval:
+            return
+        self._last_sog_save = now
+        self._save_count   += 1
+        idx = self._save_count
+        os.makedirs(self.output_dir, exist_ok=True)
+        try:
+            self.sog.save_debug(self.output_dir)
+        except Exception as e:
+            print(f"[{self.agent_id}] SOG save error: {e}")
+        try:
+            r = self.send({"cmd": "get_camera_frame", "agent": self.sim_id})
+            if r.get("ok") and r.get("result"):
+                img = Image.fromarray(np.array(r["result"], dtype=np.uint8)[:, :, :3])
+                img.save(os.path.join(self.output_dir, f"camera_{idx:04d}.png"))
+        except Exception:
+            pass
+        # Checkpoint online gate weights periodically so they survive crashes
+        if _LEARNING_AVAILABLE and hasattr(self.comm_gate, "stats"):
+            try:
+                ckpt = os.path.join(self.output_dir, "comm_gate_online_ckpt")
+                self.comm_gate.save(ckpt)
+            except Exception:
+                pass
+
+    def _wait_for_arrival(self, timeout_s: float) -> tuple[bool, float, float, float]:
+        """Poll is_at_goal until arrived or timeout. Returns (arrived, x, y, z)."""
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            r = self.send({"cmd": "is_at_goal", "agent": self.sim_id})
+            if r.get("ok") and r.get("result"):
+                break
+            time.sleep(2.0)
+        r2 = self.send({"cmd": "get_pose", "agent": self.sim_id})
+        fx, fy, fz = 0.0, 0.0, 0.0
+        if r2.get("ok") and r2.get("result"):
+            p = r2["result"]["position"]
+            fx, fy, fz = p[0], p[1], p[2]
+            self.memory.update_position(fx, fy, fz)
+        arrived = bool(self.send({"cmd": "is_at_goal", "agent": self.sim_id}).get("result", False))
+
+        # Auto-heartbeat: broadcast position to all peers after every move
+        self.peer.broadcast(
+            f"[POSITION] {self.agent_id} at ({fx:.1f},{fy:.1f})"
+        )
+        self.frontier.mark_explored(fx, fy, radius=15.0)
+        self.memory.add_explored_zone(f"({fx:.0f},{fy:.0f})")
+
+        return arrived, fx, fy, fz
+
+
+# ── Tool definitions ──────────────────────────────────────────────────────────
+
+def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
+    """Returns (tools_schema, dispatch_dict)."""
+
+    # ── scan_area ─────────────────────────────────────────────────────────────
+    def scan_area(mode: str = "full") -> str:
+        ctx.maybe_save_sog()
+        r = ctx.send({"cmd": "get_pose", "agent": ctx.sim_id})
+        nx, ny = ctx.memory.current_pos[0], ctx.memory.current_pos[1]
+        if r.get("ok") and r.get("result"):
+            p = r["result"]["position"]
+            nx, ny = p[0], p[1]
+            ctx.memory.update_position(nx, ny, p[2])
+
+        ctx.frontier.mark_explored(nx, ny, radius=20.0)
+
+        if mode == "delta":
+            new_objs, upd_objs = ctx.sog.get_objects_delta(conf_threshold=0.05)
+            objects = new_objs + upd_objs
+            if not objects:
+                return f"[SOG DELTA at ({nx:.1f},{ny:.1f})] No new detections since last scan."
+            label_str = "new/updated"
+        else:
+            objects = ctx.sog.get_objects(conf_threshold=0.05)
+            objects = [o for o in objects if o["label"] != "unknown" or o["confidence"] >= 0.5]
+            label_str = "total"
+
+        # Phase-aware: auto-transition APPROACH → VERIFY when near target
+        if ctx.memory.mission_phase == MissionPhase.APPROACH and ctx.memory.phase_target:
+            _, tx, ty, _ = ctx.memory.phase_target
+            if math.hypot(nx - tx, ny - ty) < 30.0:
+                # Check if target label is in current scan
+                target_label = ctx.memory.phase_target[0]
+                target_seen  = any(
+                    o["label"] == target_label and o["confidence"] > 0.5
+                    for o in objects
+                )
+                if target_seen:
+                    ctx.memory.transition(MissionPhase.VERIFY)
+                    print(f"[{ctx.agent_id.upper()}] Auto-transitioned to VERIFY")
+
+        if not objects:
+            return f"[SOG {label_str.upper()} at ({nx:.1f},{ny:.1f})] Empty."
+
+        lines = [f"[SOG {label_str.upper()} at ({nx:.1f},{ny:.1f})] {len(objects)} object(s):"]
+        for obj in sorted(objects, key=lambda o: -o["confidence"])[:12]:
+            dist = math.hypot(obj["x"] - nx, obj["y"] - ny)
+            src  = f" [from {obj.get('source','?')}]" if obj.get("source","self") != "self" else ""
+            lines.append(
+                f"  {obj['label']:12s} ({obj['x']:7.1f},{obj['y']:7.1f})"
+                f"  conf={obj['confidence']:.2f}  dist={dist:.0f}m{src}"
+            )
+        return "\n".join(lines)
+
+    # ── move_self ─────────────────────────────────────────────────────────────
+    def move_self(direction: str, distance: float) -> str:
+        vec = _DIR_VECS.get(direction.lower().strip())
+        if vec is None:
+            return f"[MOVE] Unknown direction '{direction}'."
+        r = ctx.send({"cmd": "get_pose", "agent": ctx.sim_id})
+        if not r.get("ok") or not r.get("result"):
+            return "[MOVE] Cannot get position."
+        pos = r["result"]["position"]
+        tx, ty = pos[0] + vec[0] * distance, pos[1] + vec[1] * distance
+        r2 = ctx.send({"cmd": "go_to_position", "agent": ctx.sim_id, "x": tx, "y": ty})
+        if not r2.get("ok"):
+            return f"[MOVE] Failed: {r2.get('error', '?')}"
+        timeout = max(30.0, distance * 2.0)
+        arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
+        status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
+        return f"[MOVE] {direction} {distance:.0f}m → ({fx:.1f},{fy:.1f}). {status}."
+
+    # ── direct_move ───────────────────────────────────────────────────────────
+    def direct_move(target_x: float, target_y: float) -> str:
+        rp = ctx.send({"cmd": "get_pose", "agent": ctx.sim_id})
+        cx, cy = ctx.memory.current_pos[0], ctx.memory.current_pos[1]
+        if rp.get("ok") and rp.get("result"):
+            p = rp["result"]["position"]; cx, cy = p[0], p[1]
+        est = math.hypot(target_x - cx, target_y - cy)
+        r = ctx.send({"cmd": "go_to_position", "agent": ctx.sim_id,
+                      "x": target_x, "y": target_y})
+        if not r.get("ok"):
+            return f"[DIRECT] Failed: {r.get('error', '?')}"
+        timeout = max(30.0, est * 2.0)
+        arrived, fx, fy, _ = ctx._wait_for_arrival(timeout)
+        status = "ARRIVED" if arrived else f"TIMEOUT after {timeout:.0f}s"
+        return f"[DIRECT] → ({target_x:.1f},{target_y:.1f}). Final: ({fx:.1f},{fy:.1f}). {status}."
+
+    # ── look_at_heading ───────────────────────────────────────────────────────
+    def look_at_heading(heading_deg: float) -> str:
+        zmq_cmd = "set_uav_look_heading" if ctx.sim_id == "uav" else "set_ugv_heading"
+        r = ctx.send({"cmd": zmq_cmd, "heading_deg": heading_deg})
+        if r.get("ok"):
+            suffix = "Gimbal panned." if ctx.sim_id == "uav" else "UGV rotating (~2s)."
+            return f"[ROTATE] Facing {heading_deg:.0f}° ({_compass(heading_deg)}). {suffix}"
+        return f"[ROTATE] Failed: {r.get('error')}"
+
+    # ── report_finding ────────────────────────────────────────────────────────
+    def report_finding(label: str, x: float, y: float,
+                       confidence: float, note: str = "") -> str:
+        ctx.memory.add_finding(label, x, y, confidence, source="self", note=note)
+        ctx.sog.inject_peer_detection(label, x, y, confidence, source_agent="self")
+
+        # Log as sighting event
+        ctx.events.log("sighting", label, x, y, confidence,
+                       notes=note, phase=ctx.memory.mission_phase.value)
+
+        # Phase transition: SEARCH → APPROACH if confidence is meaningful
+        msg = f"[FINDING] {label} at ({x:.1f},{y:.1f}) conf={confidence:.2f}"
+        if (ctx.memory.mission_phase == MissionPhase.SEARCH
+                and confidence >= 0.6):
+            ctx.memory.transition(MissionPhase.APPROACH,
+                                  target=(label, x, y, confidence))
+            msg += " — phase → APPROACH"
+
+        elif ctx.memory.mission_phase == MissionPhase.VERIFY:
+            if confidence >= 0.75:
+                n = ctx.memory.increment_verify()
+                msg += f" [VERIFY scan #{n}]"
+                if n >= 2:
+                    msg += " — 2 high-conf scans. Ready to broadcast MISSION COMPLETE."
+            else:
+                msg += f" [VERIFY low-conf — keep scanning or resolve as negative]"
+
+        return msg
+
+    # ── report_peer_finding ───────────────────────────────────────────────────
+    def report_peer_finding(source_agent: str, label: str,
+                             x: float, y: float, confidence: float) -> str:
+        ctx.memory.add_finding(label, x, y, confidence, source=source_agent)
+        ctx.sog.inject_peer_detection(label, x, y, confidence, source_agent=source_agent)
+        ctx.events.log("sighting", label, x, y, confidence,
+                       notes=f"via {source_agent}",
+                       phase=ctx.memory.mission_phase.value,
+                       source_agent=source_agent)
+        return (
+            f"[PEER FINDING] {source_agent.upper()} sighting: {label} at "
+            f"({x:.1f},{y:.1f}) conf={confidence:.2f}. SOG + header updated."
+        )
+
+    # ── broadcast ─────────────────────────────────────────────────────────────
+    def broadcast(message: str) -> str:
+        # MISSION COMPLETE always goes through unfiltered
+        is_done = "MISSION COMPLETE" in message.upper()
+
+        actual_message = message
+        action         = "full"
+
+        # Apply comm gate to detection broadcasts (not position/done messages)
+        if ctx.comm_gate is not None and not is_done and _LEARNING_AVAILABLE:
+            parsed    = _parse_peer_nl(message, ctx.agent_id)
+            detection = next((p for p in parsed if p["type"] == "detection"), None)
+
+            if detection is not None:
+                state  = extract_comm_state(
+                    ctx,
+                    detection["label"], detection["x"],
+                    detection["y"],     detection["confidence"],
+                )
+                action = ctx.comm_gate.decide(state)
+
+                # Log to data collector (always records the full intended broadcast)
+                if ctx.data_collector is not None:
+                    ctx.data_collector.log_broadcast(
+                        state  = state,
+                        action = action,
+                        label  = detection["label"],
+                        x      = detection["x"],
+                        y      = detection["y"],
+                        conf   = detection["confidence"],
+                    )
+
+                if action == "suppress":
+                    # Still register with online gate so suppressed decisions
+                    # can be observed via counterfactual (partner finds it anyway)
+                    if hasattr(ctx.comm_gate, "submit_pending"):
+                        ctx.comm_gate.submit_pending(
+                            state, action,
+                            detection["label"], detection["x"], detection["y"],
+                        )
+                    return (
+                        f"[BROADCAST SUPPRESSED] Comm gate: partner likely knows "
+                        f"{detection['label']} at ({detection['x']:.0f},"
+                        f"{detection['y']:.0f}). Continuing search."
+                    )
+                elif action == "mention":
+                    actual_message = (
+                        f"[{ctx.agent_id.upper()}] sighting: {detection['label']} "
+                        f"(location withheld — low partner info gain)"
+                    )
+                elif action == "coords":
+                    actual_message = (
+                        f"[{ctx.agent_id.upper()}] {detection['label']} "
+                        f"at ({detection['x']:.0f},{detection['y']:.0f})"
+                    )
+                # "full" → keep original message unchanged
+
+                # Register non-suppress broadcasts for reward resolution
+                if action != "suppress" and hasattr(ctx.comm_gate, "submit_pending"):
+                    ctx.comm_gate.submit_pending(
+                        state, action,
+                        detection["label"], detection["x"], detection["y"],
+                    )
+
+        ctx.peer.broadcast(actual_message)
+        ctx._last_broadcast_time = time.time()
+        ctx._broadcast_count    += 1
+
+        if is_done:
+            ctx.memory.transition(MissionPhase.COMPLETE)
+            send_done_signal(ctx.agent_id, ctx.done_host, ctx.done_port)
+
+        return f"[BROADCAST] {action} → {actual_message}"
+
+    # ── get_next_frontier ─────────────────────────────────────────────────────
+    def get_next_frontier(goal_hint: str = "") -> str:
+        cx, cy, _ = ctx.memory.current_pos
+        objects    = ctx.sog.get_objects(conf_threshold=0.05)
+        peer_pos: dict[str, tuple[float, float]] = {}
+        for pid, status in ctx.memory.peer_status.items():
+            m = _COORD_RE.search(status)
+            if m:
+                peer_pos[pid] = (float(m.group(1)), float(m.group(2)))
+
+        wp = ctx.frontier.get_next_frontier(
+            current_x=cx, current_y=cy,
+            sog_objects=objects,
+            goal_hint=goal_hint or ctx.goal,
+            peer_positions=peer_pos or None,
+            assigned_zone=ctx.memory.assigned_zone,
+        )
+        if wp is None:
+            return f"[FRONTIER] Zone fully explored. Coverage: {ctx.frontier.coverage_fraction():.0%}."
+        fx, fy = wp
+        dist = math.hypot(fx - cx, fy - cy)
+        return (
+            f"[FRONTIER] Next target: ({fx:.1f},{fy:.1f}) dist={dist:.0f}m. "
+            f"{ctx.frontier.summary()}. Use direct_move() to go there."
+        )
+
+    # ── log_event (replaces update_map) ──────────────────────────────────────
+    def log_event(event_type: str, label: str, x: float, y: float,
+                  confidence: float, notes: str = "") -> str:
+        return ctx.events.log(
+            event_type, label, x, y, confidence,
+            notes=notes, phase=ctx.memory.mission_phase.value,
+        )
+
+    # ── query_events (replaces read_map) ─────────────────────────────────────
+    def query_events(event_type: str = "", label: str = "",
+                     near_x: float = 0.0, near_y: float = 0.0,
+                     radius: float = 300.0) -> str:
+        cx, cy, _ = ctx.memory.current_pos
+        return ctx.events.query(
+            event_type=event_type or None,
+            label=label or None,
+            near_x=near_x or cx,
+            near_y=near_y or cy,
+            radius=radius,
+        )
+
+    # ── resolve_event ─────────────────────────────────────────────────────────
+    def resolve_event(label: str, x: float, y: float,
+                      resolution: str = "negative") -> str:
+        result = ctx.events.resolve(label, x, y, resolution)
+        # If resolving a sighting while in VERIFY → go back to SEARCH
+        if (resolution == "negative"
+                and ctx.memory.mission_phase == MissionPhase.VERIFY):
+            ctx.memory.transition(MissionPhase.REASSIGN)
+            result += " — phase → REASSIGN (resuming search)"
+        return result
+
+    # ── read_map (combined memory + events summary) ───────────────────────────
+    def read_map() -> str:
+        cx, cy, _ = ctx.memory.current_pos
+        events_summary = ctx.events.query(
+            near_x=cx, near_y=cy, radius=300.0, max_results=8
+        )
+        return ctx.memory.to_header(ctx.events.header_summary()) + "\n" + events_summary
+
+    # ── Schema + dispatch ─────────────────────────────────────────────────────
+    dispatch = {
+        "scan_area":           lambda a: scan_area(a.get("mode", "full")),
+        "move_self":           lambda a: move_self(a["direction"], float(a["distance"])),
+        "direct_move":         lambda a: direct_move(float(a["target_x"]), float(a["target_y"])),
+        "look_at_heading":     lambda a: look_at_heading(float(a["heading_deg"])),
+        "report_finding":      lambda a: report_finding(
+                                   a["label"], float(a["x"]), float(a["y"]),
+                                   float(a["confidence"]), a.get("note", "")),
+        "report_peer_finding": lambda a: report_peer_finding(
+                                   a["source_agent"], a["label"],
+                                   float(a["x"]), float(a["y"]), float(a["confidence"])),
+        "broadcast":           lambda a: broadcast(a["message"]),
+        "get_next_frontier":   lambda a: get_next_frontier(a.get("goal_hint", "")),
+        "log_event":           lambda a: log_event(
+                                   a["event_type"], a["label"],
+                                   float(a["x"]), float(a["y"]),
+                                   float(a["confidence"]), a.get("notes", "")),
+        "query_events":        lambda a: query_events(
+                                   a.get("event_type",""), a.get("label",""),
+                                   float(a.get("near_x",0)), float(a.get("near_y",0)),
+                                   float(a.get("radius", 300))),
+        "resolve_event":       lambda a: resolve_event(
+                                   a["label"], float(a["x"]), float(a["y"]),
+                                   a.get("resolution","negative")),
+        "read_map":            lambda a: read_map(),
+    }
+
+    schema = [
+        {"type": "function", "function": {
+            "name": "scan_area",
+            "description": "Read the Semantic Occupancy Grid. mode='full' returns all objects; mode='delta' returns only new/updated detections since last call (use while patrolling).",
+            "parameters": {"type": "object", "properties": {
+                "mode": {"type": "string", "enum": ["full", "delta"], "default": "full"},
+            }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "move_self",
+            "description": "Move in a compass direction. BLOCKS until arrival. Use 60-100m for aerial, 30-50m for ground.",
+            "parameters": {"type": "object", "properties": {
+                "direction": {"type": "string", "enum": list(_DIR_VECS.keys())},
+                "distance":  {"type": "number"},
+            }, "required": ["direction", "distance"]},
+        }},
+        {"type": "function", "function": {
+            "name": "direct_move",
+            "description": "Navigate to exact world coordinates. BLOCKS until arrival.",
+            "parameters": {"type": "object", "properties": {
+                "target_x": {"type": "number"},
+                "target_y": {"type": "number"},
+            }, "required": ["target_x", "target_y"]},
+        }},
+        {"type": "function", "function": {
+            "name": "look_at_heading",
+            "description": "Rotate camera/body to face a heading. 0=East, 90=North, 180=West, 270=South. Follow with scan_area().",
+            "parameters": {"type": "object", "properties": {
+                "heading_deg": {"type": "number"},
+            }, "required": ["heading_deg"]},
+        }},
+        {"type": "function", "function": {
+            "name": "report_finding",
+            "description": "Log a confirmed detection to working memory. If conf≥0.6 and phase=SEARCH, auto-transitions to APPROACH.",
+            "parameters": {"type": "object", "properties": {
+                "label":      {"type": "string"},
+                "x":          {"type": "number"},
+                "y":          {"type": "number"},
+                "confidence": {"type": "number"},
+                "note":       {"type": "string"},
+            }, "required": ["label", "x", "y", "confidence"]},
+        }},
+        {"type": "function", "function": {
+            "name": "report_peer_finding",
+            "description": "When a peer broadcasts a detection with coordinates, call this to log it to your SOG with source attribution.",
+            "parameters": {"type": "object", "properties": {
+                "source_agent": {"type": "string"},
+                "label":        {"type": "string"},
+                "x":            {"type": "number"},
+                "y":            {"type": "number"},
+                "confidence":   {"type": "number"},
+            }, "required": ["source_agent", "label", "x", "y", "confidence"]},
+        }},
+        {"type": "function", "function": {
+            "name": "broadcast",
+            "description": "Send NL message to all peer agents. Use for sightings, status updates, position reports. Sending '[MISSION COMPLETE]' triggers coordinated shutdown.",
+            "parameters": {"type": "object", "properties": {
+                "message": {"type": "string"},
+            }, "required": ["message"]},
+        }},
+        {"type": "function", "function": {
+            "name": "get_next_frontier",
+            "description": "Get the best unexplored waypoint. Scores by coverage gap, occlusion potential (near obstacles = bonus for hidden targets), and zone assignment.",
+            "parameters": {"type": "object", "properties": {
+                "goal_hint": {"type": "string", "description": "Keywords from the goal to bias scoring"},
+            }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "log_event",
+            "description": "Log a semantic event. Types: sighting, confirmed, negative, blocked, clear_path, landmark, anomaly.",
+            "parameters": {"type": "object", "properties": {
+                "event_type": {"type": "string", "enum": ["sighting","confirmed","negative","blocked","clear_path","landmark","anomaly"]},
+                "label":      {"type": "string"},
+                "x":          {"type": "number"},
+                "y":          {"type": "number"},
+                "confidence": {"type": "number"},
+                "notes":      {"type": "string"},
+            }, "required": ["event_type", "label", "x", "y", "confidence"]},
+        }},
+        {"type": "function", "function": {
+            "name": "query_events",
+            "description": "Query the semantic event log. Filter by type, label, or proximity.",
+            "parameters": {"type": "object", "properties": {
+                "event_type": {"type": "string"},
+                "label":      {"type": "string"},
+                "near_x":     {"type": "number"},
+                "near_y":     {"type": "number"},
+                "radius":     {"type": "number"},
+            }, "required": []},
+        }},
+        {"type": "function", "function": {
+            "name": "resolve_event",
+            "description": "Mark a sighting as resolved. Use resolution='negative' when you arrived and found nothing (triggers phase→REASSIGN if in VERIFY). Use 'confirmed' when physically verified.",
+            "parameters": {"type": "object", "properties": {
+                "label":      {"type": "string"},
+                "x":          {"type": "number"},
+                "y":          {"type": "number"},
+                "resolution": {"type": "string", "enum": ["negative","confirmed","duplicate"]},
+            }, "required": ["label", "x", "y"]},
+        }},
+        {"type": "function", "function": {
+            "name": "read_map",
+            "description": "Read full working memory state plus recent event log summary.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        }},
+    ]
+
+    return schema, dispatch
+
+
+# ── Main async agent loop ─────────────────────────────────────────────────────
+
+async def run_agent(
+    agent_id: str,
+    sim_id: str,
+    goal: str,
+    model: str,
+    plan_notes: str,
+    assigned_zone: str,
+    partner_ids: list[str],
+    sim_host: str,
+    sim_port: int,
+    output_dir: str,
+    sog_interval: float,
+    poll_interval: float,
+    threshold: float,
+    max_turns: int,
+    done_host: str = "localhost",
+    done_port: int = 0,
+    peer_comm: Optional[PeerComm] = None,
+    comm_gate: Optional[object] = None,
+    data_collector: Optional[object] = None,
+) -> None:
+    os.makedirs(output_dir, exist_ok=True)
+
+    send_cmd, close_zmq = make_sim_client(sim_host, sim_port)
+
+    # PeerComm is created outside and passed in (from mission_agent.py which
+    # has the registry), or defaults to environment-variable fallback.
+    if peer_comm is None:
+        # Minimal fallback for standalone runs
+        from mission.peer_comm import PeerComm as _PC
+        from mission.registry import AGENT_PORT_BASE, COMMANDER_PUB_PORT
+        import os as _os
+        pub_port = int(_os.environ.get(f"{agent_id.upper()}_PUB_PORT", AGENT_PORT_BASE))
+        peer_comm = _PC(my_id=agent_id, pub_port=pub_port,
+                        commander_port=int(_os.environ.get("COMMANDER_PORT",
+                                                           COMMANDER_PUB_PORT)))
+        peer_comm.start()
+
+    sog       = SOGManager(sim_id)
+    processor = FrameProcessor(threshold=threshold)
+    perc      = PerceptionLoop(sim_id, sog, processor, send_cmd, poll_interval)
+    perc.start()
+
+    frontier   = FrontierExplorer()
+    event_log  = SemanticEventLog(agent_id)
+    memory     = WorkingMemory(
+        agent_id=agent_id, partner_ids=partner_ids,
+        goal=goal, assigned_zone=assigned_zone, plan_notes=plan_notes,
+    )
+
+    # Build Theory-of-Mind partner models (one per peer, uses their FoV from registry)
+    partner_models: dict = {}
+    if _LEARNING_AVAILABLE:
+        for pid in partner_ids:
+            fov = 25.0   # default; will be overridden if registry spec is passed
+            partner_models[pid] = PartnerBeliefModel(pid, fov_radius_m=fov)
+
+    ctx = ToolContext(
+        agent_id=agent_id, sim_id=sim_id, send_cmd=send_cmd,
+        sog=sog, frontier=frontier, memory=memory,
+        peer_comm=peer_comm, event_log=event_log,
+        goal=goal, output_dir=output_dir,
+        sog_interval=sog_interval,
+        done_host=done_host, done_port=done_port,
+        partner_models=partner_models,
+        comm_gate=comm_gate,
+        data_collector=data_collector,
+    )
+    tools_schema, tool_dispatch = build_tools(ctx)
+
+    # ── Initial position ──────────────────────────────────────────────────────
+    r = send_cmd({"cmd": "get_pose", "agent": sim_id})
+    if r.get("ok") and r.get("result"):
+        p = r["result"]["position"]
+        memory.update_position(p[0], p[1], p[2])
+
+    # ── Initial scan ──────────────────────────────────────────────────────────
+    print(f"[{agent_id.upper()}] Initial scan...")
+    for attempt in range(5):
+        perc._tick()
+        if sog._capture_count > 0:
+            break
+        time.sleep(1.0)
+
+    try:
+        resp = send_cmd({"cmd": "get_camera_frame", "agent": sim_id})
+        if resp.get("ok") and resp.get("result"):
+            img = Image.fromarray(np.array(resp["result"], dtype=np.uint8)[:, :, :3])
+            img.save(os.path.join(output_dir, "camera_0000.png"))
+    except Exception:
+        pass
+
+    initial_sog = sog.get_summary()
+
+    # ── Model client ──────────────────────────────────────────────────────────
+    print(f"[{agent_id.upper()}] Using model: {model}")
+
+    # ── System prompt ─────────────────────────────────────────────────────────
+    partner_names = "/".join(p.upper() for p in partner_ids) or "none"
+    caps_desc = f"step size ~{assigned_zone[:30]}"  # crude fallback
+
+    def build_system() -> str:
+        return f"""You are {agent_id.upper()}, a robot agent. Your partner(s): {partner_names}
+MISSION: {goal}
+
+RULES:
+- Each turn: call exactly ONE tool. No commentary-only turns.
+- MOVES BLOCK: move_self/direct_move return only after arrival. Do not call again until returned.
+- After every move, call scan_area(mode='delta') to see new detections.
+- When you detect something mission-critical (conf≥0.6): call report_finding() then broadcast() it.
+- When a peer broadcasts a detection with coordinates: call report_peer_finding() to log it.
+- Use get_next_frontier() when unsure where to go — it avoids areas your partner covered.
+- Use log_event() to record important observations; query_events() to recall them.
+- Broadcast position updates periodically (auto-sent after each move, but add context if useful).
+- MISSION COMPLETE: only when mission objective is physically verified. Broadcast '[MISSION COMPLETE] <summary>'.
+
+SCALE: Environment is 400-600m across. Large steps: aerial 60-100m, ground 30-50m.
+
+{memory.to_header(event_log.header_summary())}"""
+
+    # ── Message buffer ────────────────────────────────────────────────────────
+    messages: list[dict] = [{
+        "role": "user",
+        "content": (
+            f"=== MISSION START ===\n"
+            f"Initial SOG:\n{initial_sog}\n"
+            f"Goal: {goal}\n"
+            "Begin: call scan_area('full') or get_next_frontier() to start."
+        ),
+    }]
+
+    # ── Agent loop ────────────────────────────────────────────────────────────
+    print(f"[{agent_id.upper()}] Agent loop started. Goal: {goal}")
+    turn = 0
+
+    while turn < max_turns:
+        # ── Online reward resolution (runs every turn, ~seconds apart) ────────
+        if _LEARNING_AVAILABLE and hasattr(ctx.comm_gate, "resolve_rewards") and ctx.partner_models:
+            all_partner_positions: list[tuple[float, float, float]] = []
+            for pm in ctx.partner_models.values():
+                all_partner_positions.extend(pm.get_recent_positions(30))
+            n_resolved = ctx.comm_gate.resolve_rewards(all_partner_positions, time.time())
+            if n_resolved:
+                stats = ctx.comm_gate.stats()
+                print(f"[{agent_id.upper()}] OnlineGate: {n_resolved} reward(s) resolved — "
+                      f"updates={stats['n_updates']} ε={stats['epsilon']:.3f}")
+
+        # Inject commander messages
+        for cmd_msg in peer_comm.poll_all_commander():
+            if cmd_msg.strip():
+                messages.append({
+                    "role": "user",
+                    "content": f"[COMMANDER]: {cmd_msg}",
+                })
+                print(f"[{agent_id.upper()}] ← [COMMANDER]: {cmd_msg}")
+
+        # Inject peer messages + auto-parse
+        for pm in peer_comm.poll_peers():
+            from_id  = pm.get("from", "peer")
+            msg_text = pm.get("msg", "")
+            print(f"[{agent_id.upper()}] ← [{from_id.upper()}]: {msg_text[:80]}")
+
+            # Auto-parse: update SOG/frontier/memory/partner_model silently
+            parsed = _parse_peer_nl(msg_text, from_id)
+            auto_notes: list[str] = []
+            for item in parsed:
+                if item["type"] == "position":
+                    frontier.mark_peer_explored(item["x"], item["y"],
+                                                radius=15.0, agent_id=from_id)
+                    memory.update_peer_status(
+                        from_id, f"at ({item['x']:.1f},{item['y']:.1f})"
+                    )
+                    # ToM: update partner trajectory for coverage inference
+                    if from_id in partner_models:
+                        partner_models[from_id].observe_position(item["x"], item["y"])
+                    if data_collector is not None:
+                        data_collector.log_partner_position(from_id, item["x"], item["y"])
+                    auto_notes.append(
+                        f"[auto] {from_id} position → ({item['x']:.1f},{item['y']:.1f}), frontier updated"
+                    )
+                elif item["type"] == "detection":
+                    sog.inject_peer_detection(
+                        item["label"], item["x"], item["y"],
+                        item["confidence"], source_agent=from_id,
+                    )
+                    memory.add_finding(
+                        item["label"], item["x"], item["y"],
+                        item["confidence"], source=from_id,
+                    )
+                    event_log.log(
+                        "sighting", item["label"], item["x"], item["y"],
+                        item["confidence"], notes=f"auto-parsed from {from_id}",
+                        source_agent=from_id,
+                    )
+                    # ToM: partner explicitly broadcast this — they know it
+                    if from_id in partner_models:
+                        partner_models[from_id].observe_broadcast(
+                            item["label"], item["x"], item["y"], item["confidence"]
+                        )
+                    auto_notes.append(
+                        f"[auto] {from_id} detection → {item['label']} at "
+                        f"({item['x']:.1f},{item['y']:.1f}) conf={item['confidence']:.2f} "
+                        "logged to SOG+header"
+                    )
+                elif item["type"] == "done":
+                    print(f"[{agent_id.upper()}] Peer {from_id} signalled MISSION COMPLETE.")
+                    memory.transition(MissionPhase.COMPLETE)
+
+            extra = "\n".join(auto_notes)
+            content = f"[PEER MESSAGE from {from_id.upper()}]: {msg_text}"
+            if extra:
+                content += f"\n{extra}"
+                content += "\n(Coordinates auto-logged — use report_peer_finding() only if you want to add notes.)"
+            messages.append({"role": "user", "content": content})
+
+            # Auto-transition to REASSIGN if peer has done
+            if memory.mission_phase == MissionPhase.COMPLETE:
+                break
+
+        if memory.mission_phase == MissionPhase.COMPLETE:
+            break
+
+        # Build context with fresh system header
+        sys_content = build_system()
+        buffer      = messages[-(memory.BUFFER_TURNS * 2):]
+        full_msgs   = [{"role": "system", "content": sys_content}] + buffer
+
+        try:
+            ast_msg, tool_msgs, done, text_out = await _llm_turn(
+                model=model,
+                messages=full_msgs,
+                tools=tools_schema,
+                tool_dispatch=tool_dispatch,
+                agent_id=agent_id,
+                turn=turn,
+            )
+        except Exception as e:
+            print(f"[{agent_id.upper()}] LLM error: {e}")
+            await asyncio.sleep(5.0)
+            continue
+
+        messages.append(ast_msg)
+        messages.extend(tool_msgs)
+        turn += 1
+
+        if done or memory.mission_phase == MissionPhase.COMPLETE:
+            print(f"[{agent_id.upper()}] MISSION COMPLETE.")
+            break
+
+        await asyncio.sleep(0.3)   # minimum turn interval
+
+    # ── Cleanup ───────────────────────────────────────────────────────────────
+    perc.stop()
+    peer_comm.stop()
+    try:
+        sog.save_debug(output_dir)
+    except Exception:
+        pass
+
+    # Finalize data collector before closing (writes rollout JSON)
+    if data_collector is not None:
+        success = memory.mission_phase == MissionPhase.COMPLETE
+        data_collector.finalize(success=success, n_broadcasts=ctx._broadcast_count)
+
+    close_zmq()
+    print(f"[{agent_id.upper()}] Finished after {turn} turns.")
+
+
+async def _llm_turn(model, messages, tools, tool_dispatch, agent_id, turn):
+    if "claude" in model.lower():
+        return await _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn)
+    return await _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn)
+
+
+async def _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn):
+    import openai
+    client = openai.AsyncOpenAI()
+    resp   = await client.chat.completions.create(
+        model=model, messages=messages, tools=tools, tool_choice="auto",
+    )
+    choice = resp.choices[0]
+    msg    = choice.message
+
+    if not msg.tool_calls:
+        text = msg.content or ""
+        print(f"[{agent_id.upper()}][{turn}] TEXT: {text[:120]}")
+        return {"role":"assistant","content":text}, [], "MISSION COMPLETE" in text, text
+
+    tc        = msg.tool_calls[0]
+    tool_name = tc.function.name
+    tool_args = json.loads(tc.function.arguments)
+    print(f"[{agent_id.upper()}][{turn}] → {tool_name}({_fmt(tool_args)})")
+
+    fn     = tool_dispatch.get(tool_name)
+    result = fn(tool_args) if fn else f"[ERROR] Unknown tool: {tool_name}"
+    try:
+        result = result
+    except Exception as e:
+        result = f"[ERROR] {tool_name}: {e}"
+
+    print(f"[{agent_id.upper()}][{turn}] ← {str(result)[:120]}")
+
+    ast_msg = {
+        "role": "assistant", "content": msg.content or "",
+        "tool_calls": [{"id": tc.id, "type": "function",
+                        "function": {"name": tool_name,
+                                     "arguments": tc.function.arguments}}],
+    }
+    return ast_msg, [{"role":"tool","tool_call_id":tc.id,"content":str(result)}], False, str(result)
+
+
+async def _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn):
+    import anthropic
+    client = anthropic.AsyncAnthropic()
+
+    system_msg = ""
+    ant_msgs   = []
+    for m in messages:
+        if m["role"] == "system":
+            system_msg = m["content"]
+        elif m["role"] == "tool":
+            ant_msgs.append({"role":"user","content":[{
+                "type":"tool_result","tool_use_id":m["tool_call_id"],"content":m["content"],
+            }]})
+        elif m["role"] == "assistant" and m.get("tool_calls"):
+            tc = m["tool_calls"][0]
+            ant_msgs.append({"role":"assistant","content":[
+                {"type":"text","text":m.get("content") or " "},
+                {"type":"tool_use","id":tc["id"],"name":tc["function"]["name"],
+                 "input":json.loads(tc["function"]["arguments"])},
+            ]})
+        else:
+            ant_msgs.append({"role":m["role"],"content":m["content"]})
+
+    if not ant_msgs or ant_msgs[0]["role"] != "user":
+        ant_msgs.insert(0, {"role":"user","content":"Begin."})
+
+    ant_tools = [{"name":t["function"]["name"],
+                  "description":t["function"]["description"],
+                  "input_schema":t["function"]["parameters"]} for t in tools]
+
+    resp = await client.messages.create(
+        model=model, max_tokens=2048,
+        system=system_msg, messages=ant_msgs, tools=ant_tools,
+    )
+
+    tool_block = next((b for b in resp.content if b.type == "tool_use"), None)
+    text_block = " ".join(b.text for b in resp.content if b.type == "text")
+
+    if tool_block is None:
+        print(f"[{agent_id.upper()}][{turn}] TEXT: {text_block[:120]}")
+        return {"role":"assistant","content":text_block}, [], "MISSION COMPLETE" in text_block, text_block
+
+    tool_name = tool_block.name
+    tool_args = tool_block.input
+    tc_id     = tool_block.id
+    print(f"[{agent_id.upper()}][{turn}] → {tool_name}({_fmt(tool_args)})")
+
+    fn     = tool_dispatch.get(tool_name)
+    result = fn(tool_args) if fn else f"[ERROR] Unknown tool: {tool_name}"
+    print(f"[{agent_id.upper()}][{turn}] ← {str(result)[:120]}")
+
+    ast_msg = {
+        "role":"assistant","content":text_block or "",
+        "tool_calls":[{"id":tc_id,"type":"function",
+                       "function":{"name":tool_name,"arguments":json.dumps(tool_args)}}],
+    }
+    return ast_msg, [{"role":"tool","tool_call_id":tc_id,"content":str(result)}], False, str(result)
+
+
+def _fmt(args: dict) -> str:
+    return ", ".join(
+        f"{k}={'\"'+str(v)+'\"' if isinstance(v,str) else str(v)}"
+        for k,v in list(args.items())[:3]
+    )

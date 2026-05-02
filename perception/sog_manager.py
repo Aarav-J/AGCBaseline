@@ -74,29 +74,103 @@ class SOGManager:
         self._lock = threading.Lock()
         self._robot_positions: list = []
         self._capture_count = 0
+        # Maps (label, grid_x_bucket, grid_y_bucket) → source_agent string.
+        self._source_map: dict[tuple, str] = {}
+        # Snapshot used by get_objects_delta() to return only new/changed detections.
+        # Maps object key → confidence at last delta call.
+        self._delta_snapshot: dict[str, float] = {}
 
-    def update(self, detections: list, robot_pos: tuple, robot_yaw_rad: float = 0.0) -> None:
-        """Update SOG with new world-space detections. Thread-safe."""
+    def update(
+        self,
+        detections: list,
+        robot_pos: tuple,
+        robot_yaw_rad: float = 0.0,
+        source_agent: str = "self",
+    ) -> None:
+        """Update SOG with world-space detections. Thread-safe.
+
+        source_agent: "self" for own camera, or peer agent_id (e.g. "hawk", "tracker")
+        for detections received via NL broadcast and parsed by report_peer_finding().
+        """
         with self._lock:
             self._sog.update_map_global(detections, CLASS_MAP)
             self._capture_count += 1
             self._robot_positions.append({
                 "capture_id": self._capture_count,
-                "x": float(robot_pos[0]),
-                "y": float(robot_pos[1]),
+                "x":       float(robot_pos[0]),
+                "y":       float(robot_pos[1]),
                 "yaw_rad": float(robot_yaw_rad),
                 "yaw_deg": float(math.degrees(robot_yaw_rad)),
             })
+            # Record source for each detection (bucketed to 2m for deduplication)
+            for gx, gy, label, _conf in detections:
+                key = (label, int(gx / 2), int(gy / 2))
+                # "self" beats peer (direct observation is authoritative)
+                if source_agent == "self" or key not in self._source_map:
+                    self._source_map[key] = source_agent
+
+    def inject_peer_detection(
+        self,
+        label: str,
+        x: float,
+        y: float,
+        confidence: float,
+        source_agent: str,
+    ) -> None:
+        """
+        Add a single detection received via NL from a peer agent.
+        This bypasses FrameProcessor — the coordinates come from the peer's NL message.
+        """
+        self.update(
+            detections=[(x, y, label, confidence)],
+            robot_pos=(x, y),
+            robot_yaw_rad=0.0,
+            source_agent=source_agent,
+        )
 
     def get_objects(self, conf_threshold: float = 0.05) -> list:
-        """Return discovered objects. Thread-safe."""
+        """Return all discovered objects with source_agent field. Thread-safe."""
         with self._lock:
-            return self._sog.get_discovered_objects(
+            objects = self._sog.get_discovered_objects(
                 ID_TO_NAME,
                 conf_threshold=conf_threshold,
                 classes_to_merge=["church"],
                 merge_radius=4.0,
             )
+            source_map_copy = dict(self._source_map)
+
+        for obj in objects:
+            key = (obj["label"], int(obj["x"] / 2), int(obj["y"] / 2))
+            obj["source"] = source_map_copy.get(key, "self")
+
+        return objects
+
+    def get_objects_delta(
+        self, conf_threshold: float = 0.05
+    ) -> tuple[list, list]:
+        """
+        Return (new_objects, updated_objects) since the last call to this method.
+
+        new_objects:     objects not seen in the previous snapshot
+        updated_objects: objects whose confidence increased by > 0.1
+
+        Calling this resets the snapshot for next call.
+        Use scan_area(mode='delta') to surface only fresh detections.
+        """
+        current = self.get_objects(conf_threshold)
+        new_snap: dict[str, float] = {}
+        new_objs, upd_objs = [], []
+
+        for obj in current:
+            key = f"{obj['label']}_{int(obj['x'])}_{int(obj['y'])}"
+            new_snap[key] = obj["confidence"]
+            if key not in self._delta_snapshot:
+                new_objs.append(obj)
+            elif obj["confidence"] - self._delta_snapshot[key] > 0.1:
+                upd_objs.append(obj)
+
+        self._delta_snapshot = new_snap
+        return new_objs, upd_objs
 
     def get_summary(self, near_x: float = 0.0, near_y: float = 0.0, radius: float = 1000.0) -> str:
         """Return natural-language SOG summary. Thread-safe."""

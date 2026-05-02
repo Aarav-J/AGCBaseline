@@ -57,7 +57,7 @@ _GIMBAL_ROLL_RAD = 0.0
 class UAV:
     """Generic quadcopter UAV with cascaded PD control and forward camera."""
 
-    TARGET_HEIGHT = 25.0  # meters — fixed cruise altitude
+    TARGET_HEIGHT = 10.0  # meters — fixed cruise altitude
 
     def __init__(
         self,

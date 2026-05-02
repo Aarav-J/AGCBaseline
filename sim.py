@@ -72,7 +72,7 @@ env_prim.GetReferences().AddReference(
 # ── Spawn person near origin ───────────────────────────────────────────────────
 person_prim = define_prim("/World/Person", "Xform")
 person_prim.GetReferences().AddReference(
-    assets_root_path + "/Isaac/People/Characters/biped_demo/biped_demo_meters.usd"
+    assets_root_path + "/Isaac/People/Characters/F_Business_02/F_Business_02.usd"
 )
 _person_xformable = UsdGeom.Xformable(person_prim)
 _person_xformable.ClearXformOpOrder()
