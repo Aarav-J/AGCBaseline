@@ -1,0 +1,180 @@
+(.venv) mihir@spark-12b1:~/Data/hcra$ python3 /home/mihir/Data/hcra/mission_main.py --goal "Go to the church" --model openai --sog-interval 10
+[Main] Registry created:
+Registry — 2 agent(s):
+  hawk       [uav] port=5561 host=localhost aerial
+  tracker    [ugv] port=5562 host=localhost ground
+[Main] Registry saved → /tmp/hcra_registry_1777700653.json
+[Main] Commander PUB bound on :5559
+[Main] Done PULL bound on      :5560
+[Main] Spawning HAWK…
+[Main] Spawning TRACKER…
+
+[Main] 2 agent(s) running. Type messages to broadcast. Ctrl+C to stop.
+
+[Main] Commander ready — type messages to broadcast to all agents.
+[TRACKER] [TRACKER] Registry loaded — sim_id=ugv  peers=['hawk']  done_port=5560
+[TRACKER] [FrameProcessor] Loading GDINO on cuda...
+[HAWK] [HAWK] Registry loaded — sim_id=uav  peers=['tracker']  done_port=5560
+[HAWK] [FrameProcessor] Loading GDINO on cuda...
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 10086.28it/s]
+Loading weights: 100%|██████████| 1206/1206 [00:00<00:00, 14072.10it/s]
+[TRACKER] [FrameProcessor] Ready.
+[TRACKER] [Perception/ugv] Started.
+[TRACKER] [TRACKER] Initial scan...
+[HAWK] [FrameProcessor] Ready.
+[HAWK] [Perception/uav] Started.
+[HAWK] [HAWK] Initial scan...
+[TRACKER] [TRACKER] Using model: openai
+[TRACKER] [TRACKER] Agent loop started. Goal: Go to the church
+[HAWK] [HAWK] Using model: openai
+[HAWK] [HAWK] Agent loop started. Goal: Go to the church
+[TRACKER] [TRACKER][0] → strategize(message="Hi HAWK, this is TRACKER. I'm starting with a full area scan from my position at (-0.6, 2.6). I'll move systematically covering the area. Could you let me know which zone you'll focus on? Let's keep each other updated with any significant findings, especially anything resembling a church.")
+[TRACKER] [TRACKER][0] ← [STRATEGY SENT] [STRATEGY from tracker] Hi HAWK, this is TRACKER. I'm starting with a full area scan from my position at
+[TRACKER] [TRACKER][1] → coverage_waypoint()
+[TRACKER] [TRACKER][1] ← [COVERAGE] Next: (20.0,20.0) dist=27m. 16 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][0] → strategize(message="Hi TRACKER, this is HAWK. I will perform an aerial search covering the ±100m area around the mission location using a systematic grid approach. Please let me know your intended search zone. Starting the initial coverage now.")
+[HAWK] [HAWK][0] ← [STRATEGY SENT] [STRATEGY from hawk] Hi TRACKER, this is HAWK. I will perform an aerial search covering the ±100m area a
+[HAWK] [HAWK] ← [TRACKER]: [STRATEGY from tracker] Hi HAWK, this is TRACKER. I'm starting with a full area 
+[TRACKER] [TRACKER][2] → direct_move(target_x=20.0, target_y=20.0)
+[HAWK] [HAWK][1] → strategize(message="Hi TRACKER, I'll focus on the ±100m grid centered around my current position. Starting the initial sweep and will update with any significant findings. Let's keep coordinating our efforts for efficiency.")
+[HAWK] [HAWK][1] ← [STRATEGY SENT] [STRATEGY from hawk] Hi TRACKER, I'll focus on the ±100m grid centered around my current position. Start
+[HAWK] [HAWK][2] → coverage_waypoint()
+[HAWK] [HAWK][2] ← [COVERAGE] Next: (20.0,20.0) dist=25m. 16 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][3] → direct_move(target_x=20.0, target_y=20.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][3] ← [DIRECT] → (20.0,20.0). Final: (20.3,20.2). ARRIVED.
+[HAWK] [HAWK][4] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][4] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: vehicle@(51,-2) conf=0.31; vehicle@(105,-10) conf=0.25; vehicle@(111,71) conf=0.34; v
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][5] → broadcast(message="Sweep at (20.3,20.2): vehicle@(51,-2) c=0.31; vehicle@(111,71) c=0.34; vehicle@(113,-9) c=0.31; vehicle@(119,-10) c=0.31.")
+[HAWK] [HAWK][5] ← [BROADCAST] full → Sweep at (20.3,20.2): vehicle@(51,-2) c=0.31; vehicle@(111,71) c=0.34; vehicle@(113,-9) c=0.31; vehic
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][6] → coverage_waypoint()
+[HAWK] [HAWK][6] ← [COVERAGE] Next: (80.0,20.0) dist=60m. 15 waypoints remaining. Use direct_move() to go there.
+[HAWK] [HAWK][7] → direct_move(target_x=80.0, target_y=20.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][7] ← [DIRECT] → (80.0,20.0). Final: (82.5,20.0). ARRIVED.
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][8] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][2] ← [DIRECT] → (20.0,20.0). Final: (19.7,19.7). TIMEOUT after 81s.
+[TRACKER] [TRACKER] ← [HAWK]: [STRATEGY from hawk] Hi TRACKER, this is HAWK. I will perform an aerial search c
+[TRACKER] [TRACKER] ← [HAWK]: [STRATEGY from hawk] Hi TRACKER, I'll focus on the ±100m grid centered around my
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (20.3,20.2)
+[TRACKER] [TRACKER] ← [HAWK]: Sweep at (20.3,20.2): vehicle@(51,-2) c=0.31; vehicle@(111,71) c=0.34; vehicle@(
+[TRACKER] [TRACKER] ← [HAWK]: [POSITION] hawk at (82.5,20.0)
+[HAWK] [HAWK][8] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: vehicle@(121,-9) conf=0.34; vehicle@(121,-8) conf=0.59; vehicle@(123,-10) conf=0.37; 
+[TRACKER] [TRACKER][3] → strategize(message="Thanks for the update, HAWK. I'll focus on a full area methodical sweep starting from (19.7, 19.7) and keep you informed of any major discoveries. Let's coordinate where needed to verify potential targets or assist one another. I'll proceed with my next scan now.")
+[TRACKER] [TRACKER][3] ← [STRATEGY SENT] [STRATEGY from tracker] Thanks for the update, HAWK. I'll focus on a full area methodical sweep starting
+[HAWK] [PROJ DEBUG] label='church' anchor=(127,120) depth=103.085m  cam_pos=(80.3,20.0,10.5)  look=(0.50,0.00,-0.87)  P_world=(202.5,-30.5,-38.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK] ← [TRACKER]: [POSITION] tracker at (19.7,19.7)
+[HAWK] [HAWK] ← [TRACKER]: [STRATEGY from tracker] Thanks for the update, HAWK. I'll focus on a full area m
+[TRACKER] [TRACKER][4] → gimbal_sweep()
+[HAWK] [HAWK][9] → strategize(message="Sounds good. I've logged multiple vehicles but no confirmed structures. I'll continue sweeping then evaluate moving towards significant targets or landmarks. Let's coordinate if you find any promising structures or goal matches.")
+[HAWK] [HAWK][9] ← [STRATEGY SENT] [STRATEGY from hawk] Sounds good. I've logged multiple vehicles but no confirmed structures. I'll contin
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][10] → broadcast(message="Sweep at (82.5,20.0): vehicle@(121,-9) c=0.34; vehicle@(121,-8) c=0.59; vehicle@(123,-10) c=0.37; vehicle@(129,-6) c=0.35; vehicle@(137,-10) c=0.35.")
+[HAWK] [HAWK][10] ← [BROADCAST] full → Sweep at (82.5,20.0): vehicle@(121,-9) c=0.34; vehicle@(121,-8) c=0.59; vehicle@(123,-10) c=0.37; veh
+[HAWK] [HAWK][11] → get_next_frontier(goal_hint="church")
+[HAWK] [HAWK][11] ← [FRONTIER] Next target: (48.9,18.4) dist=34m. explored=130 cells, frontiers=51, coverage=0.9%. Use direct_move() to go t
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][12] → strategize(message="I've completed a sweep at my location, detecting multiple vehicles but no confirmed structures or goal matches. I'm planning to move toward a new frontier at coordinates (48.9,18.4) to expand search coverage. Let me know if you spot any potential church targets in your area.")
+[HAWK] [HAWK][12] ← [STRATEGY SENT] [STRATEGY from hawk] I've completed a sweep at my location, detecting multiple vehicles but no confirmed
+[HAWK] [HAWK][13] → direct_move(target_x=48.9, target_y=18.4)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][4] ← [SWEEP] 8 headings scanned.
+[TRACKER]   NEW: vehicle@(51,-2) conf=0.31; vehicle@(111,71) conf=0.34; vehicle@(113,-9) conf=0.31; ve
+[TRACKER] [TRACKER] ← [HAWK]: [STRATEGY from hawk] Sounds good. I've logged multiple vehicles but no confirmed
+[TRACKER] [TRACKER] ← [HAWK]: Sweep at (82.5,20.0): vehicle@(121,-9) c=0.34; vehicle@(121,-8) c=0.59; vehicle@
+[TRACKER] [TRACKER] ← [HAWK]: [STRATEGY from hawk] I've completed a sweep at my location, detecting multiple v
+[TRACKER] [TRACKER][5] → strategize(message="Great, HAWK. I'll continue with the area sweep here and focus on identifying potential structures. No goal matches so far, just vehicles. I'll notify you immediately if there's anything resembling the church. Continue toward (48.9,18.4) as planned and let's keep updating.")
+[TRACKER] [TRACKER][5] ← [STRATEGY SENT] [STRATEGY from tracker] Great, HAWK. I'll continue with the area sweep here and focus on identifying pot
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][6] → get_next_frontier(goal_hint="church")
+[TRACKER] [TRACKER][6] ← [FRONTIER] Next target: (82.5,22.5) dist=63m. explored=73 cells, frontiers=46, coverage=0.5%. Use direct_move() to go th
+[HAWK] [Perception/uav] 1 detection(s)
+[TRACKER] [TRACKER][7] → direct_move(target_x=82.5, target_y=22.5)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][13] ← [DIRECT] → (48.9,18.4). Final: (47.4,18.3). ARRIVED.
+[HAWK] [HAWK] ← [TRACKER]: [STRATEGY from tracker] Great, HAWK. I'll continue with the area sweep here and 
+[HAWK] [HAWK][14] → strategize(message="Understood, TRACKER. I'm at the frontier now and will perform a sweep to gather more data. If I find any promising targets, I'll report back immediately. Good luck with your area sweep.")
+[HAWK] [HAWK][14] ← [STRATEGY SENT] [STRATEGY from hawk] Understood, TRACKER. I'm at the frontier now and will perform a sweep to gather mor
+[HAWK] [HAWK][15] → gimbal_sweep()
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][15] ← [SWEEP] 8 headings scanned.
+[HAWK]   NEW: vehicle@(51,-2) conf=0.75; vehicle@(156,-16) conf=0.32; church@(202,-31) conf=0.68; c
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][16] → report_finding(label="vehicle", x=51, y=-2)
+[HAWK] [HAWK][16] ← [FINDING] vehicle at (51.0,-2.0) conf=0.75 — phase → APPROACH
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][17] → broadcast(message="Sweep at (48.9,18.4): vehicle@(51,-2) c=0.75; vehicle@(156,-16) c=0.32; church@(202,-31) c=0.68 ⚠ GOAL MATCH; church@(105,66) c=0.37.")
+[HAWK] [HAWK][17] ← [BROADCAST] full → Sweep at (48.9,18.4): vehicle@(51,-2) c=0.75; vehicle@(156,-16) c=0.32; church@(202,-31) c=0.68 ⚠ GOA
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][18] → strategize(message="I have detected a potential target matching the church at (202,-31) with a confidence of 0.68. I am transitioning to APPROACH phase to verify this target. TRACKER, continue your search and keep me informed if you notice any significant church structures.")
+[HAWK] [HAWK][18] ← [STRATEGY SENT] [STRATEGY from hawk] I have detected a potential target matching the church at (202,-31) with a confiden
+[HAWK] [HAWK][19] → direct_move(target_x=202, target_y=-31)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][19] ← [DIRECT] → (202.0,-31.0). Final: (201.1,-30.9). ARRIVED.
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][20] → scan_area(mode="delta")
+[HAWK] [HAWK][20] ← [SOG NEW/UPDATED at (202.0,-31.0)] 21 object(s):
+[HAWK]   vehicle      (   51.2,   -1.8)  conf=0.94  dist=154m
+[HAWK]   vehicle      (
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][21] → report_finding(label="church", x=285.8, y=-114.8)
+[HAWK] [HAWK][21] ← [FINDING] church at (285.8,-114.8) conf=0.41
+[HAWK] [HAWK][22] → strategize(message="Confirmed multiple potential church detections at (285.8,-114.8) among others. Proceeding for closer inspection and verification. TRACKER, continue area coverage while I handle these targets.")
+[HAWK] [HAWK][22] ← [STRATEGY SENT] [STRATEGY from hawk] Confirmed multiple potential church detections at (285.8,-114.8) among others. Proc
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [HAWK][23] → direct_move(target_x=285.8, target_y=-114.8)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [PROJ DEBUG] label='church' anchor=(320,109) depth=215.161m  cam_pos=(211.8,-40.6,10.4)  look=(0.50,0.04,-0.87)  P_world=(328.5,-146.3,-176.0)
+[HAWK] [Perception/uav] 1 detection(s)
+[HAWK] [Perception/uav] 1 detection(s)
