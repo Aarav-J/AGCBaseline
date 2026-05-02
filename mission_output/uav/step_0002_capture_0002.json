@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 2,
+  "capture_id": 2,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -25.0,
+      "min_y": -25.0,
+      "max_x": 93.5,
+      "max_y": 30.0,
+      "width_cells": 237,
+      "height_cells": 110,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 2,
+    "num_objects": 2,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 1,
+        "x": 20.07608413696289,
+        "y": 20.049692153930664,
+        "yaw_rad": -2.3551294419478546,
+        "yaw_deg": -134.9389772306129
+      },
+      {
+        "capture_id": 2,
+        "x": 19.98267936706543,
+        "y": 19.985776901245117,
+        "yaw_rad": -0.7852839801009761,
+        "yaw_deg": -44.993457779021256
+      }
+    ],
+    "current_pose": {
+      "capture_id": 2,
+      "x": 19.98267936706543,
+      "y": 19.985776901245117,
+      "yaw_rad": -0.7852839801009761,
+      "yaw_deg": -44.993457779021256
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {
+      "unknown": 1,
+      "church": 1
+    }
+  },
+  "objects": [
+    {
+      "label": "church",
+      "x": 93.25,
+      "y": 29.75,
+      "confidence": 0.4297136068344116,
+      "grid_idx_x": 236,
+      "grid_idx_y": 109,
+      "distance_to_robot": 73.9150886183024
+    },
+    {
+      "label": "unknown",
+      "x": 47.75,
+      "y": 14.75,
+      "confidence": 0.22201603651046753,
+      "grid_idx_x": 145,
+      "grid_idx_y": 79,
+      "distance_to_robot": 28.256635590455666
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 145,
+      "grid_idx_y": 79,
+      "world_x": 47.75,
+      "world_y": 14.75,
+      "confidence": 0.22201603651046753,
+      "class_id": 0,
+      "label": "unknown"
+    },
+    {
+      "grid_idx_x": 236,
+      "grid_idx_y": 109,
+      "world_x": 93.25,
+      "world_y": 29.75,
+      "confidence": 0.4297136068344116,
+      "class_id": 1,
+      "label": "church"
+    }
+  ],
+  "summary_text": "Robot is currently at x=19.98, y=19.99, yaw=-0.79 rad. Map contains 2 active semantic cells/objects. Class distribution: 1 church, 1 unknown. Most relevant nearby/high-confidence objects: church at (93.25, 29.75) conf=0.43 dist=73.92m; unknown at (47.75, 14.75) conf=0.22 dist=28.26m."
+}

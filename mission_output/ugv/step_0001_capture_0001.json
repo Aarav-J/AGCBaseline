@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 1,
+  "capture_id": 1,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -25.0,
+      "min_y": -25.0,
+      "max_x": 93.5,
+      "max_y": 30.5,
+      "width_cells": 237,
+      "height_cells": 111,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 1,
+    "num_objects": 1,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 1,
+        "x": 93.0,
+        "y": 30.0,
+        "yaw_rad": 0.0,
+        "yaw_deg": 0.0
+      }
+    ],
+    "current_pose": {
+      "capture_id": 1,
+      "x": 93.0,
+      "y": 30.0,
+      "yaw_rad": 0.0,
+      "yaw_deg": 0.0
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {
+      "church": 1
+    }
+  },
+  "objects": [
+    {
+      "label": "church",
+      "x": 93.25,
+      "y": 30.25,
+      "confidence": 0.4300000071525574,
+      "grid_idx_x": 236,
+      "grid_idx_y": 110,
+      "distance_to_robot": 0.3535533905932738
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 236,
+      "grid_idx_y": 110,
+      "world_x": 93.25,
+      "world_y": 30.25,
+      "confidence": 0.4300000071525574,
+      "class_id": 1,
+      "label": "church"
+    }
+  ],
+  "summary_text": "Robot is currently at x=93.00, y=30.00, yaw=0.00 rad. Map contains 1 active semantic cells/objects. Class distribution: 1 church. Most relevant nearby/high-confidence objects: church at (93.25, 30.25) conf=0.43 dist=0.35m."
+}
