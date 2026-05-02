@@ -30,7 +30,7 @@ _HCRA_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _HCRA_DIR)
 
 from perception.frame_processor import FrameProcessor
-from perception.sog_manager import SOGManager, CLASS_MAP
+from perception.sog_manager import SOGManager
 from mission.working_memory import WorkingMemory, MissionPhase
 from mission.frontier import FrontierExplorer
 from mission.peer_comm import PeerComm
@@ -55,25 +55,25 @@ matplotlib.use("Agg")
 
 # ── NL auto-parser ────────────────────────────────────────────────────────────
 
-_COORD_RE  = re.compile(r'\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)')
-_CONF_RE   = re.compile(r'conf(?:idence)?[=:\s]+(\d*\.?\d+)')
-_POS_TAG   = re.compile(r'\[POSITION\]', re.IGNORECASE)
-_DONE_TAG  = re.compile(r'\[MISSION COMPLETE\]', re.IGNORECASE)
+_COORD_RE = re.compile(r'\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)')
+_POS_TAG  = re.compile(r'\[POSITION\]', re.IGNORECASE)
+_DONE_TAG = re.compile(r'\[MISSION COMPLETE\]', re.IGNORECASE)
 
-# All known labels, sorted longest-first to avoid "can" matching before "trash can"
-_KNOWN_LABELS = sorted(
-    (k for k in CLASS_MAP if k != "unknown"),
-    key=len, reverse=True,
+# Matches the broadcast format:  label@(x,y) c=conf  or  label@(x,y) conf=conf
+# Label is one or more words (handles "trash can", "garbage bin", etc.)
+_DET_RE = re.compile(
+    r'([\w][\w\s]{0,30}?)@\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)'
+    r'(?:\s*c(?:onf(?:idence)?)?[=:\s]+(\d*\.?\d+))?',
+    re.IGNORECASE,
 )
 
 
 def _parse_peer_nl(text: str, from_id: str) -> list[dict]:
     """
-    Extract structured events from a peer NL message without NLP.
+    Extract structured events from a peer NL message.
     Returns list of dicts with type in {"position", "detection", "done"}.
     """
     results = []
-    text_lower = text.lower()
 
     # [POSITION] hawk at (80.0, 40.0)
     if _POS_TAG.search(text):
@@ -91,26 +91,26 @@ def _parse_peer_nl(text: str, from_id: str) -> list[dict]:
     if _DONE_TAG.search(text):
         results.append({"type": "done", "agent": from_id})
 
-    # Detections: look for known labels + coordinates
-    scratch = text_lower
-    for label in _KNOWN_LABELS:
-        if label in scratch:
-            m = _COORD_RE.search(text)
-            if m:
-                conf_m = _CONF_RE.search(text_lower[max(0, text_lower.find(label) - 20):])
-                conf = float(conf_m.group(1)) if conf_m else 0.6
-                if conf > 1.0:
-                    conf /= 100.0
-                results.append({
-                    "type": "detection",
-                    "label": label,
-                    "x": float(m.group(1)),
-                    "y": float(m.group(2)),
-                    "confidence": min(1.0, conf),
-                    "source": from_id,
-                })
-                # Remove label from scratch to avoid re-matching substrings
-                scratch = scratch.replace(label, " " * len(label), 1)
+    # Detections: parse every  label@(x,y) c=conf  token independently.
+    # This avoids the bug of re-using the first coord in the message for every label.
+    for m in _DET_RE.finditer(text):
+        raw_label = m.group(1).strip().lower()
+        # Normalize via sog_manager logic (longest-key substring match)
+        label = SOGManager._normalize_label(raw_label)
+        x     = float(m.group(2))
+        y     = float(m.group(3))
+        conf_str = m.group(4)
+        conf  = float(conf_str) if conf_str else 0.5
+        if conf > 1.0:
+            conf /= 100.0
+        results.append({
+            "type":       "detection",
+            "label":      label,
+            "x":          x,
+            "y":          y,
+            "confidence": min(1.0, conf),
+            "source":     from_id,
+        })
 
     return results
 
@@ -356,7 +356,6 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
 
     # ── scan_area ─────────────────────────────────────────────────────────────
     def scan_area(mode: str = "full") -> str:
-        ctx.maybe_save_sog()
         r = ctx.send({"cmd": "get_pose", "agent": ctx.sim_id})
         nx, ny = ctx.memory.current_pos[0], ctx.memory.current_pos[1]
         if r.get("ok") and r.get("result"):
@@ -733,7 +732,7 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
         }},
         {"type": "function", "function": {
             "name": "report_finding",
-            "description": "Log a confirmed detection to working memory. If conf≥0.6 and phase=SEARCH, auto-transitions to APPROACH.",
+            "description": "Log a detection to working memory. Use for ANY object semantically related to the goal, OR any object with conf≥0.7. If conf≥0.6 and phase=SEARCH, auto-transitions to APPROACH. Then direct_move() toward it.",
             "parameters": {"type": "object", "properties": {
                 "label":      {"type": "string"},
                 "x":          {"type": "number"},
@@ -957,13 +956,18 @@ RULES:
 - MOVES BLOCK: move_self/direct_move return only after arrival. Do not call again until returned.
 - After every move or sweep, call gimbal_sweep() or scan_area(mode='delta') to see new detections.
 
-COMMUNICATION — broadcast() is mandatory after every sweep:
+TARGET DETECTION — act on what you see:
+- After any gimbal_sweep() or scan_area(): if ANY detection semantically relates to the goal OR has
+  conf≥0.7 (regardless of label), call report_finding() for the highest-confidence such object.
+  Then broadcast() it and direct_move() toward it — do NOT call coverage_waypoint() again.
+- Once report_finding() triggers APPROACH phase, navigate directly to the target and verify.
+  Only resume coverage after resolve_event(resolution="negative") if you arrive and find nothing.
+- For persistent unknowns (same location seen from multiple positions, conf≥0.6): treat as target.
+
+COMMUNICATION — broadcast() after every sweep:
 - After every gimbal_sweep(): broadcast() the RAW detection list verbatim.
   Format: "Sweep at (X,Y): label@(x,y) c=conf; label@(x,y) c=conf; ..."
-  Include EVERY detection — unknowns, roads, structures, all of it.
-  If no detections: broadcast "Sweep at (X,Y): clear."
-  NEVER summarize as "nothing useful" or "no high-confidence targets" when you have detections.
-- When conf≥0.5 on any person/human: call report_finding() then broadcast() immediately.
+  Include EVERY detection. If clear: broadcast "Sweep at (X,Y): clear."
 - When a peer broadcasts detection coordinates: call report_peer_finding() to log it, then
   navigate toward any unverified structure/building/unknown the peer reported.
 - Do NOT repeat the same broadcast twice. Keep messages short (one line).
@@ -996,6 +1000,8 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
     turn = 0
 
     while turn < max_turns:
+        ctx.maybe_save_sog()
+
         # ── Online reward resolution (runs every turn, ~seconds apart) ────────
         if _LEARNING_AVAILABLE and hasattr(ctx.comm_gate, "resolve_rewards") and ctx.partner_models:
             all_partner_positions: list[tuple[float, float, float]] = []

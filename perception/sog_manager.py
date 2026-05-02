@@ -80,6 +80,21 @@ class SOGManager:
         # Maps object key → confidence at last delta call.
         self._delta_snapshot: dict[str, float] = {}
 
+    @staticmethod
+    def _normalize_label(raw: str) -> str:
+        """Map GDINO text output to a canonical CLASS_MAP key.
+
+        GDINO sometimes returns compound spans like 'church building' or
+        'garbage bin container'. Try exact match first, then substring.
+        """
+        s = str(raw).lower().strip()
+        if s in CLASS_MAP:
+            return s
+        for key in sorted(CLASS_MAP, key=len, reverse=True):
+            if key in s:
+                return key
+        return "unknown"
+
     def update(
         self,
         detections: list,
@@ -92,6 +107,10 @@ class SOGManager:
         source_agent: "self" for own camera, or peer agent_id (e.g. "hawk", "tracker")
         for detections received via NL broadcast and parsed by report_peer_finding().
         """
+        detections = [
+            (x, y, self._normalize_label(label), conf)
+            for x, y, label, conf in detections
+        ]
         with self._lock:
             self._sog.update_map_global(detections, CLASS_MAP)
             self._capture_count += 1
