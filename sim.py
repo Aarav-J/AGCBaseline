@@ -69,27 +69,61 @@ env_prim.GetReferences().AddReference(
     assets_root_path + "/Isaac/Environments/Terrains/flat_plane.usd"#Outdoor/Rivermark/rivermark.usd"
 )
 
-# ── Import TSS_batch_0002 scene ───────────────────────────────────────────────
-stage = world.stage
-tss_prim = define_prim("/World/TSS_batch_0002", "Xform")
-tss_prim.GetReferences().AddReference("/home/mihir/Data/hcra/TSS_batch_0002.usdc")
-_tss_xformable = UsdGeom.Xformable(tss_prim)
-_tss_xformable.ClearXformOpOrder()
-_tss_xformable.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(10.0, 10.0, 0.0))
-print("[HCRA] TSS_batch_0002 imported at (10, 10, 10)")
+# ── Daylight: add a strong dome light + a distant sun so ground-level cameras
+# don't shoot into a black scene.  The flat_plane environment ships with very
+# weak ambient lighting which makes the procedural church appear nearly black,
+# and GDINO needs decent contrast to detect anything.
+from pxr import UsdLux
+_dome = UsdLux.DomeLight.Define(world.stage, "/World/Lights/Dome")
+_dome.CreateIntensityAttr(400.0)            # ~mid-day overcast diffuse
+_dome.CreateColorAttr(Gf.Vec3f(1.0, 0.98, 0.95))
 
-# Override all child materials with white
-_mat = UsdShade.Material.Define(stage, "/World/Materials/WhiteMat")
-_shader = UsdShade.Shader.Define(stage, "/World/Materials/WhiteMat/Shader")
+_sun = UsdLux.DistantLight.Define(world.stage, "/World/Lights/Sun")
+_sun.CreateIntensityAttr(800.0)             # primary directional, not blow-out
+_sun.CreateAngleAttr(0.53)
+_sun.CreateColorAttr(Gf.Vec3f(1.0, 0.97, 0.85))
+# Aim the sun ~45° down from above, casting from the NE so the church facing
+# the agents is well lit.
+UsdGeom.Xformable(_sun).AddRotateXYZOp().Set(Gf.Vec3f(-45.0, 0.0, 30.0))
+
+# ── Spawn a procedural "church" at (10, 10) ─────────────────────────────────
+# We replaced the TSS_batch_0002 asset (a placeholder column that GDINO did not
+# recognise) with a small church-shaped composite: a wide cuboid nave plus a
+# narrow tall steeple on top.  Whitish stone material so vision models reliably
+# label it building/church/tower.
+stage = world.stage
+_CHURCH_XY = Gf.Vec3d(10.0, 10.0, 0.0)
+church_prim = define_prim("/World/Church", "Xform")
+_church_xform = UsdGeom.Xformable(church_prim)
+_church_xform.ClearXformOpOrder()
+_church_xform.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(_CHURCH_XY)
+
+# Nave (main body): 6m wide × 6m deep × 8m tall, centred on origin of /World/Church.
+_nave = UsdGeom.Cube.Define(stage, "/World/Church/nave")
+_nave.GetSizeAttr().Set(2.0)                       # default cube is 2m on a side
+_nave_xform = UsdGeom.Xformable(_nave.GetPrim())
+_nave_xform.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 4.0))   # half-height up
+_nave_xform.AddScaleOp().Set(Gf.Vec3f(3.0, 3.0, 4.0))      # → 6×6×8 m
+
+# Steeple: 1.5m × 1.5m × 6m tall, sits on top of the nave.
+_steeple = UsdGeom.Cube.Define(stage, "/World/Church/steeple")
+_steeple.GetSizeAttr().Set(2.0)
+_steeple_xform = UsdGeom.Xformable(_steeple.GetPrim())
+_steeple_xform.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 11.0))  # base sits at z=8
+_steeple_xform.AddScaleOp().Set(Gf.Vec3f(0.75, 0.75, 3.0))    # → 1.5×1.5×6 m
+
+# Off-white stone material (high-contrast against blue grid for VLM detection).
+_mat = UsdShade.Material.Define(stage, "/World/Materials/StoneMat")
+_shader = UsdShade.Shader.Define(stage, "/World/Materials/StoneMat/Shader")
 _shader.CreateIdAttr("UsdPreviewSurface")
-_shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.59, 0.29, 0))
-_shader.CreateInput("roughness",    Sdf.ValueTypeNames.Float).Set(0.4)
+_shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.85, 0.82, 0.75))
+_shader.CreateInput("roughness",    Sdf.ValueTypeNames.Float).Set(0.6)
 _shader.CreateInput("metallic",     Sdf.ValueTypeNames.Float).Set(0.0)
 _mat.CreateSurfaceOutput().ConnectToSource(_shader.ConnectableAPI(), "surface")
-UsdShade.MaterialBindingAPI.Apply(tss_prim).Bind(
+UsdShade.MaterialBindingAPI.Apply(church_prim).Bind(
     _mat, UsdShade.Tokens.strongerThanDescendants
 )
-print("[HCRA] TSS_batch_0002 material overridden → white")
+print("[HCRA] Procedural church spawned at (10, 10, 0) — nave 6×6×8m, steeple 1.5×1.5×6m")
 # ──────────────────────────────────────────────────────────────────────────────
 
 # ── Spawn person near origin ───────────────────────────────────────────────────
@@ -141,6 +175,10 @@ if not args.headless:
 api = OrchestratorAPI(uav=uav, ugv=ugv)
 
 import command_server
+# Register ground-truth world positions for the eval harness (matches the
+# translate ops applied above so eval can score arrival without re-reading USD).
+command_server.register_ground_truth("church", (10.0, 10.0, 0.0))
+command_server.register_ground_truth("person", (19.29, -14.93, 5.74))
 command_server.start(api, port=5556)
 
 api.set_obstacles([
@@ -221,7 +259,10 @@ print("[HCRA] api.set_obstacles([...])")
 print("[HCRA] api.get_status()")
 
 while simulation_app.is_running():
-    world.step(render=not args.headless)
+    # Always render: the camera sensors require rendering to refresh their
+    # buffers, even when running headless.  Setting render=False here makes
+    # get_camera_frame() return stale/None data → perception silently no-ops.
+    world.step(render=True)
 
     if _viewer:
         _viewer.update()

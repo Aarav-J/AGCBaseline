@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 12,
+  "capture_id": 12,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -25.0,
+      "min_y": -25.0,
+      "max_x": 25.0,
+      "max_y": 25.0,
+      "width_cells": 100,
+      "height_cells": 100,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 0,
+    "num_objects": 0,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 1,
+        "x": 1.7534915208816528,
+        "y": 3.5483641624450684,
+        "yaw_rad": -0.28026468636798757,
+        "yaw_deg": -16.057983675443385
+      },
+      {
+        "capture_id": 2,
+        "x": 1.7534915208816528,
+        "y": 3.5483641624450684,
+        "yaw_rad": -0.28026010584779554,
+        "yaw_deg": -16.057721230968408
+      },
+      {
+        "capture_id": 3,
+        "x": 1.7536029815673828,
+        "y": 3.5483763217926025,
+        "yaw_rad": -0.2802140784491331,
+        "yaw_deg": -16.055084055283082
+      },
+      {
+        "capture_id": 4,
+        "x": 1.7536029815673828,
+        "y": 3.5483763217926025,
+        "yaw_rad": -0.2802140784491331,
+        "yaw_deg": -16.055084055283082
+      },
+      {
+        "capture_id": 5,
+        "x": 1.7536029815673828,
+        "y": 3.5483763217926025,
+        "yaw_rad": -0.2802140784491331,
+        "yaw_deg": -16.055084055283082
+      },
+      {
+        "capture_id": 6,
+        "x": 1.7536073923110962,
+        "y": 3.5483806133270264,
+        "yaw_rad": -0.28025969222471575,
+        "yaw_deg": -16.057697532111625
+      },
+      {
+        "capture_id": 7,
+        "x": 1.7536073923110962,
+        "y": 3.5483806133270264,
+        "yaw_rad": -0.28025969222471575,
+        "yaw_deg": -16.057697532111625
+      },
+      {
+        "capture_id": 8,
+        "x": 1.7536073923110962,
+        "y": 3.5483806133270264,
+        "yaw_rad": -0.28025969222471575,
+        "yaw_deg": -16.057697532111625
+      },
+      {
+        "capture_id": 9,
+        "x": 1.7536073923110962,
+        "y": 3.5483806133270264,
+        "yaw_rad": -0.28025969222471575,
+        "yaw_deg": -16.057697532111625
+      },
+      {
+        "capture_id": 10,
+        "x": 1.7536073923110962,
+        "y": 3.5483806133270264,
+        "yaw_rad": -0.28025969222471575,
+        "yaw_deg": -16.057697532111625
+      },
+      {
+        "capture_id": 11,
+        "x": 1.7535723447799683,
+        "y": 3.548373222351074,
+        "yaw_rad": -0.2802678554618279,
+        "yaw_deg": -16.05816525114532
+      },
+      {
+        "capture_id": 12,
+        "x": 1.7534161806106567,
+        "y": 3.5483529567718506,
+        "yaw_rad": -0.28032668884406725,
+        "yaw_deg": -16.061536155642113
+      }
+    ],
+    "current_pose": {
+      "capture_id": 12,
+      "x": 1.7534161806106567,
+      "y": 3.5483529567718506,
+      "yaw_rad": -0.28032668884406725,
+      "yaw_deg": -16.061536155642113
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {}
+  },
+  "objects": [],
+  "active_cells": [],
+  "summary_text": "Robot is currently at x=1.75, y=3.55, yaw=-0.28 rad. Map contains 0 active semantic cells/objects. Class distribution: no objects detected. Most relevant nearby/high-confidence objects: No active semantic objects.."
+}

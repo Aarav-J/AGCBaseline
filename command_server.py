@@ -36,6 +36,19 @@ import threading
 import numpy as np
 
 
+# Ground-truth registry: maps a logical name (e.g. "church") to a fixed
+# world-frame (x, y, z) tuple captured by sim.py at scene-construction time.
+# Used by the eval harness to score perception+planning against truth.
+_GROUND_TRUTH: dict[str, tuple[float, float, float]] = {}
+
+
+def register_ground_truth(name: str, position) -> None:
+    """Called once from sim.py to register the world position of a known prim."""
+    p = position.tolist() if isinstance(position, np.ndarray) else list(position)
+    _GROUND_TRUTH[name] = (float(p[0]), float(p[1]), float(p[2]))
+    print(f"[HCRA server] Ground truth registered: {name} → ({p[0]:.2f}, {p[1]:.2f}, {p[2]:.2f})")
+
+
 def start(api, port: int = 5556) -> threading.Thread:
     """
     Start the command server in a daemon thread.
@@ -146,6 +159,17 @@ def _dispatch(api, msg: dict):
             "cam_pos":   cam_pos.tolist(),
             "cam_quat":  cam_quat.tolist(),
             "robot_pos": robot_pos.tolist(),
+        }
+
+    if cmd == "get_ground_truth":
+        uav_pos, uav_q = api.get_pose("uav")
+        ugv_pos, ugv_q = api.get_pose("ugv")
+        return {
+            "objects": {k: list(v) for k, v in _GROUND_TRUTH.items()},
+            "robots": {
+                "uav": {"position": uav_pos.tolist(), "orientation_quat": uav_q.tolist()},
+                "ugv": {"position": ugv_pos.tolist(), "orientation_quat": ugv_q.tolist()},
+            },
         }
 
     if cmd == "set_ugv_heading":

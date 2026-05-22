@@ -8,108 +8,230 @@
     "bounds": {
       "min_x": -25.0,
       "min_y": -25.0,
-      "max_x": 25.0,
-      "max_y": 25.0,
-      "width_cells": 100,
-      "height_cells": 100,
+      "max_x": 71.5,
+      "max_y": 28.5,
+      "width_cells": 193,
+      "height_cells": 107,
       "resolution_m_per_cell": 0.5
     },
-    "num_active_cells": 0,
-    "num_objects": 0,
+    "num_active_cells": 7,
+    "num_objects": 6,
     "confidence_threshold_used": 0.05
   },
   "robot": {
     "trajectory_so_far": [
       {
         "capture_id": 1,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728738332285926,
-        "yaw_deg": 0.01563451898355504
+        "x": 11.2050142288208,
+        "y": 13.774672508239746,
+        "yaw_rad": -0.002669503463826339,
+        "yaw_deg": -0.15295128187280346
       },
       {
         "capture_id": 2,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728738332285926,
-        "yaw_deg": 0.01563451898355504
+        "x": 14.470516204833984,
+        "y": 16.23092269897461,
+        "yaw_rad": 0.0020253108135638185,
+        "yaw_deg": 0.11604176181941392
       },
       {
         "capture_id": 3,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728734770295224,
-        "yaw_deg": 0.01563449857485165
+        "x": 17.34197235107422,
+        "y": 18.313175201416016,
+        "yaw_rad": -0.0004845950675372971,
+        "yaw_deg": -0.02776525214274421
       },
       {
         "capture_id": 4,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728733345639274,
-        "yaw_deg": 0.01563449041217433
+        "x": 19.629150390625,
+        "y": 19.74570655822754,
+        "yaw_rad": 0.005191837314156055,
+        "yaw_deg": 0.29747036601967886
       },
       {
         "capture_id": 5,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728733345639274,
-        "yaw_deg": 0.01563449041217433
+        "x": 19.864681243896484,
+        "y": 19.918413162231445,
+        "yaw_rad": 1.5718657234677185,
+        "yaw_deg": 90.06127191597803
       },
       {
         "capture_id": 6,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728738332285926,
-        "yaw_deg": 0.01563451898355504
+        "x": 19.992122650146484,
+        "y": 19.991910934448242,
+        "yaw_rad": 0.0003134399809406771,
+        "yaw_deg": 0.01795878803856176
       },
       {
         "capture_id": 7,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728738332285926,
-        "yaw_deg": 0.01563451898355504
+        "x": 19.977266311645508,
+        "y": 19.982471466064453,
+        "yaw_rad": 0.0006247442804249044,
+        "yaw_deg": 0.0357952105432846
       },
       {
         "capture_id": 8,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.0002728738332285926,
-        "yaw_deg": 0.01563451898355504
+        "x": 19.970613479614258,
+        "y": 19.97953224182129,
+        "yaw_rad": 0.0008491459801617137,
+        "yaw_deg": 0.04865248085376572
       },
       {
         "capture_id": 9,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.00027287390446139003,
-        "yaw_deg": 0.015634523064893695
+        "x": 19.978269577026367,
+        "y": 19.985580444335938,
+        "yaw_rad": 0.0007143091096265428,
+        "yaw_deg": 0.040926897249348546
       },
       {
         "capture_id": 10,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.00027287390446139003,
-        "yaw_deg": 0.015634523064893695
+        "x": 19.990068435668945,
+        "y": 19.99401092529297,
+        "yaw_rad": 0.0004691989136159532,
+        "yaw_deg": 0.026883117502317415
       },
       {
         "capture_id": 11,
-        "x": 4.495070982102334e-12,
-        "y": 5.0,
-        "yaw_rad": 0.00027287390446139003,
-        "yaw_deg": 0.015634523064893695
+        "x": 20.004499435424805,
+        "y": 20.00371551513672,
+        "yaw_rad": 0.000391820661549291,
+        "yaw_deg": 0.02244967023279823
       }
     ],
     "current_pose": {
       "capture_id": 11,
-      "x": 4.495070982102334e-12,
-      "y": 5.0,
-      "yaw_rad": 0.00027287390446139003,
-      "yaw_deg": 0.015634523064893695
+      "x": 20.004499435424805,
+      "y": 20.00371551513672,
+      "yaw_rad": 0.000391820661549291,
+      "yaw_deg": 0.02244967023279823
     }
   },
   "scene_statistics": {
-    "class_histogram": {}
+    "class_histogram": {
+      "church": 1,
+      "vehicle": 5
+    }
   },
-  "objects": [],
-  "active_cells": [],
-  "summary_text": "Robot is currently at x=0.00, y=5.00, yaw=0.00 rad. Map contains 0 active semantic cells/objects. Class distribution: no objects detected. Most relevant nearby/high-confidence objects: No active semantic objects.."
+  "objects": [
+    {
+      "label": "vehicle",
+      "x": 71.25,
+      "y": 7.25,
+      "confidence": 0.9266331195831299,
+      "grid_idx_x": 192,
+      "grid_idx_y": 64,
+      "distance_to_robot": 52.8086980293485
+    },
+    {
+      "label": "church",
+      "x": 25.75,
+      "y": 27.75,
+      "confidence": 0.3928344249725342,
+      "grid_idx_x": 101,
+      "grid_idx_y": 105,
+      "distance_to_robot": 9.644464736726839
+    },
+    {
+      "label": "vehicle",
+      "x": 69.25,
+      "y": 5.75,
+      "confidence": 0.3484588861465454,
+      "grid_idx_x": 188,
+      "grid_idx_y": 61,
+      "distance_to_robot": 51.266828767167034
+    },
+    {
+      "label": "vehicle",
+      "x": 70.75,
+      "y": 7.25,
+      "confidence": 0.34824565052986145,
+      "grid_idx_x": 191,
+      "grid_idx_y": 64,
+      "distance_to_robot": 52.32363793726828
+    },
+    {
+      "label": "vehicle",
+      "x": 63.25,
+      "y": 1.75,
+      "confidence": 0.29296866059303284,
+      "grid_idx_x": 176,
+      "grid_idx_y": 53,
+      "distance_to_robot": 46.9400836086624
+    },
+    {
+      "label": "vehicle",
+      "x": 66.25,
+      "y": 4.25,
+      "confidence": 0.28939616680145264,
+      "grid_idx_x": 182,
+      "grid_idx_y": 58,
+      "distance_to_robot": 48.85515198011346
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 101,
+      "grid_idx_y": 105,
+      "world_x": 25.75,
+      "world_y": 27.75,
+      "confidence": 0.3928344249725342,
+      "class_id": 1,
+      "label": "church"
+    },
+    {
+      "grid_idx_x": 102,
+      "grid_idx_y": 106,
+      "world_x": 26.25,
+      "world_y": 28.25,
+      "confidence": 0.38999998569488525,
+      "class_id": 1,
+      "label": "church"
+    },
+    {
+      "grid_idx_x": 176,
+      "grid_idx_y": 53,
+      "world_x": 63.25,
+      "world_y": 1.75,
+      "confidence": 0.29296866059303284,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 182,
+      "grid_idx_y": 58,
+      "world_x": 66.25,
+      "world_y": 4.25,
+      "confidence": 0.28939616680145264,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 188,
+      "grid_idx_y": 61,
+      "world_x": 69.25,
+      "world_y": 5.75,
+      "confidence": 0.3484588861465454,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 191,
+      "grid_idx_y": 64,
+      "world_x": 70.75,
+      "world_y": 7.25,
+      "confidence": 0.34824565052986145,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 192,
+      "grid_idx_y": 64,
+      "world_x": 71.25,
+      "world_y": 7.25,
+      "confidence": 0.9266331195831299,
+      "class_id": 5,
+      "label": "vehicle"
+    }
+  ],
+  "summary_text": "Robot is currently at x=20.00, y=20.00, yaw=0.00 rad. Map contains 6 active semantic cells/objects. Class distribution: 5 vehicle, 1 church. Most relevant nearby/high-confidence objects: vehicle at (71.25, 7.25) conf=0.93 dist=52.81m; church at (25.75, 27.75) conf=0.39 dist=9.64m; vehicle at (69.25, 5.75) conf=0.35 dist=51.27m; vehicle at (70.75, 7.25) conf=0.35 dist=52.32m; vehicle at (63.25, 1.75) conf=0.29 dist=46.94m; vehicle at (66.25, 4.25) conf=0.29 dist=48.86m."
 }

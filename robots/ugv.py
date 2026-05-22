@@ -23,13 +23,28 @@ from isaacsim.sensors.rtx import LidarRtx
 _CAM_OFFSET_BODY   = np.array([0.40, 0.00, 0.10])  # 40cm forward, 10cm up
 _LIDAR_OFFSET_BODY = np.array([0.40, 0.06, 0.10])  # same, 6cm lateral from camera
 
-# Camera looks straight down.
-# Isaac Sim cameras look along local -Z; with identity orientation the camera -Z
-# equals the body -Z axis, which points at the ground when the robot is upright.
-_CAM_ORIENTATION = rot_utils.euler_angles_to_quats(np.array([0.0, 0.0, 0.0]), degrees=True)
+# Camera looks forward (body +X), tilted down ~15° so the nave + nearby ground
+# both fit in the view.  Constructed so the IMAGE has standard orientation:
+#   image right  = body -Y (right when facing forward)
+#   image down   = world down (negative Z) rotated by the tilt
+#   image into   = -look (camera +Z_local in world)
+# Without this explicit construction the camera ended up rolled 90° and the
+# pixel→world projection picked up a systematic Y bias.
+_CAM_TILT_DEG = 15.0
+_CAM_ORIENTATION = rot_utils.euler_angles_to_quats(
+    np.array([0.0, -90.0 + _CAM_TILT_DEG, 0.0]), degrees=True
+)
 
-# Identity: camera -Z = body -Z → downward-looking (nadir view)
-_R_ALIGN = np.eye(3)
+_t = np.deg2rad(_CAM_TILT_DEG)
+_ct, _st = np.cos(_t), np.sin(_t)
+# Look direction in body frame (forward, tilted down by _t):
+_LOOK_BODY = np.array([_ct, 0.0, -_st])
+_RIGHT_BODY = np.array([0.0, -1.0, 0.0])
+_DOWN_BODY  = np.cross(_LOOK_BODY, _RIGHT_BODY)
+# Columns of R_ALIGN are (image_right, image_down, -look) — matches Isaac
+# camera convention where the camera looks along its local -Z, image x grows
+# right, image y grows down.
+_R_ALIGN = np.column_stack([_RIGHT_BODY, _DOWN_BODY, -_LOOK_BODY])
 
 
 def _wrap_angle(a: float) -> float:

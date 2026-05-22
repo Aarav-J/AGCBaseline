@@ -23,6 +23,7 @@ CLASS_MAP = {
     "person": 3,
     "structure": 4,
     "building": 4,
+    "tower": 4,
     "vehicle": 5,
     "car": 5,
     "truck": 5,
@@ -82,6 +83,16 @@ class SOGManager:
         self._path_step: int = 0
         # Maps (label, grid_x_bucket, grid_y_bucket) → source_agent string.
         self._source_map: dict[tuple, str] = {}
+        # Buckets that have been observed from within VERIFY_RADIUS_M of the
+        # projected detection — used to gate MISSION COMPLETE so an agent must
+        # physically approach a candidate before declaring success.
+        self._verified: set[tuple] = set()
+        # Buckets the VLM has independently confirmed / rejected as the goal
+        # target.  Confirmed entries can short-circuit the close-range
+        # verification gate; rejected entries are blocked from MISSION COMPLETE
+        # even if the local distance check passes.
+        self._vlm_confirmed: dict[tuple, str] = {}
+        self._vlm_rejected:  dict[tuple, str] = {}
         # Metric source records used after SOG object merging. Bucket keys can
         # drift when detections are merged, so keep the original points too.
         self._source_points: list[dict] = []
@@ -96,6 +107,61 @@ class SOGManager:
         s = re.sub(r"[^a-z0-9 ]+", " ", s)
         s = re.sub(r"\s+", " ", s).strip()
         return s if s in _ALLOWED_LABELS else None
+
+    # ── VLM tagging ─────────────────────────────────────────────────────────
+
+    def _bucket(self, x: float, y: float) -> tuple[int, int]:
+        return (int(x / 2), int(y / 2))
+
+    def vlm_confirm(self, label: str, x: float, y: float, reason: str = "") -> None:
+        with self._lock:
+            bx, by = self._bucket(x, y)
+            self._vlm_confirmed[(label, bx, by)] = reason
+            # Confirming overrides any prior rejection at this bucket.
+            self._vlm_rejected.pop((label, bx, by), None)
+        print(f"[SOG/{self.name}] VLM ✓ CONFIRMED {label}@({x:.1f},{y:.1f}) — {reason}")
+
+    def vlm_reject(self, label: str, x: float, y: float, reason: str = "") -> None:
+        with self._lock:
+            bx, by = self._bucket(x, y)
+            # Don't downgrade a previously confirmed bucket (treat confirmations
+            # as sticky — a later out-of-frame view shouldn't undo a positive ID).
+            if (label, bx, by) in self._vlm_confirmed:
+                return
+            self._vlm_rejected[(label, bx, by)] = reason
+        print(f"[SOG/{self.name}] VLM ✗ REJECTED {label}@({x:.1f},{y:.1f}) — {reason}")
+
+    def vlm_status(self, label: str, x: float, y: float, tol_buckets: int = 1) -> "str | None":
+        """Return 'confirmed', 'rejected', or None for nearby VLM tags."""
+        with self._lock:
+            bx, by = self._bucket(x, y)
+            for dbx in range(-tol_buckets, tol_buckets + 1):
+                for dby in range(-tol_buckets, tol_buckets + 1):
+                    if (label, bx + dbx, by + dby) in self._vlm_confirmed:
+                        return "confirmed"
+            for dbx in range(-tol_buckets, tol_buckets + 1):
+                for dby in range(-tol_buckets, tol_buckets + 1):
+                    if (label, bx + dbx, by + dby) in self._vlm_rejected:
+                        return "rejected"
+            return None
+
+    def is_verified(self, label: str, x: float, y: float, tol_buckets: int = 1) -> bool:
+        """True iff a 'self' detection of the same label was projected to within
+        ``VERIFY_RADIUS_M`` (3m) of the camera at some point — i.e. the robot
+        actually got close enough to confirm the candidate is really there.
+
+        Buckets are 2m wide; ``tol_buckets`` widens the match radius to account
+        for projection noise between viewpoints.
+        """
+        with self._lock:
+            if not self._verified:
+                return False
+            bx, by = int(x / 2), int(y / 2)
+            for dbx in range(-tol_buckets, tol_buckets + 1):
+                for dby in range(-tol_buckets, tol_buckets + 1):
+                    if (label, bx + dbx, by + dby) in self._verified:
+                        return True
+            return False
 
     def record_position(
         self,
@@ -153,12 +219,19 @@ class SOGManager:
                     "yaw_deg": float(math.degrees(robot_yaw_rad)),
                 })
             # Record source for each detection (bucketed to 2m for deduplication)
+            VERIFY_RADIUS_M = 3.0
+            rx, ry = float(robot_pos[0]), float(robot_pos[1])
             for gx, gy, label, _conf in detections:
                 key = (label, int(gx / 2), int(gy / 2))
                 # "self" beats peer (direct observation is authoritative)
                 if source_agent == "self" or key not in self._source_map:
                     self._source_map[key] = source_agent
                 self._upsert_source_point(label, gx, gy, source_agent)
+                # Verification: only when "self" detection was made from close range.
+                # Peer detections never mark verified — each agent must verify itself.
+                if source_agent == "self":
+                    if math.hypot(gx - rx, gy - ry) <= VERIFY_RADIUS_M:
+                        self._verified.add(key)
 
     def inject_peer_detection(
         self,
@@ -306,9 +379,11 @@ class SOGManager:
         lines = [f"{pose_str}{len(objects)} object(s) in SOG:"]
         for obj in sorted(objects, key=lambda o: -o["confidence"])[:12]:
             dist = math.hypot(obj["x"] - near_x, obj["y"] - near_y)
+            vlm = self.vlm_status(obj["label"], obj["x"], obj["y"])
+            tag = "  [VLM✓]" if vlm == "confirmed" else ("  [VLM✗]" if vlm == "rejected" else "")
             lines.append(
                 f"  {obj['label']:12s}  ({obj['x']:7.1f}, {obj['y']:7.1f})  "
-                f"conf={obj['confidence']:.2f}  dist={dist:.1f}m"
+                f"conf={obj['confidence']:.2f}  dist={dist:.1f}m{tag}"
             )
         return "\n".join(lines)
 

@@ -202,7 +202,11 @@ def main():
         os.path.join(args.output_dir, "ugv"),
     )
 
+    # Eval / headless mode: skip the matplotlib dashboard entirely.
+    in_eval = bool(os.environ.get("HCRA_EVAL_DIR"))
     try:
+        if in_eval:
+            raise RuntimeError("eval mode — skipping live viewer")
         from mission_viewer import run_viewer_loop
         run_viewer_loop(
             uav_dir=uav_dir,
@@ -212,7 +216,7 @@ def main():
         )
     except KeyboardInterrupt:
         print("\n[Main] Interrupted.")
-    except ImportError as e:
+    except Exception as e:
         print(f"[Main] Viewer unavailable ({e}). Waiting for agents…")
         try:
             while not stop_event.is_set():

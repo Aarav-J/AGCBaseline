@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "map_type": "semantic_occupancy_grid_2d_timestep",
+  "step_index": 5,
+  "capture_id": 5,
+  "map_metadata": {
+    "resolution_m_per_cell": 0.5,
+    "bounds": {
+      "min_x": -25.0,
+      "min_y": -25.0,
+      "max_x": 71.0,
+      "max_y": 28.0,
+      "width_cells": 192,
+      "height_cells": 106,
+      "resolution_m_per_cell": 0.5
+    },
+    "num_active_cells": 5,
+    "num_objects": 5,
+    "confidence_threshold_used": 0.05
+  },
+  "robot": {
+    "trajectory_so_far": [
+      {
+        "capture_id": 1,
+        "x": 11.2050142288208,
+        "y": 13.774672508239746,
+        "yaw_rad": -0.002669503463826339,
+        "yaw_deg": -0.15295128187280346
+      },
+      {
+        "capture_id": 2,
+        "x": 14.470516204833984,
+        "y": 16.23092269897461,
+        "yaw_rad": 0.0020253108135638185,
+        "yaw_deg": 0.11604176181941392
+      },
+      {
+        "capture_id": 3,
+        "x": 17.34197235107422,
+        "y": 18.313175201416016,
+        "yaw_rad": -0.0004845950675372971,
+        "yaw_deg": -0.02776525214274421
+      },
+      {
+        "capture_id": 4,
+        "x": 19.629150390625,
+        "y": 19.74570655822754,
+        "yaw_rad": 0.005191837314156055,
+        "yaw_deg": 0.29747036601967886
+      },
+      {
+        "capture_id": 5,
+        "x": 19.864681243896484,
+        "y": 19.918413162231445,
+        "yaw_rad": 1.5718657234677185,
+        "yaw_deg": 90.06127191597803
+      }
+    ],
+    "current_pose": {
+      "capture_id": 5,
+      "x": 19.864681243896484,
+      "y": 19.918413162231445,
+      "yaw_rad": 1.5718657234677185,
+      "yaw_deg": 90.06127191597803
+    }
+  },
+  "scene_statistics": {
+    "class_histogram": {
+      "church": 1,
+      "vehicle": 4
+    }
+  },
+  "objects": [
+    {
+      "label": "church",
+      "x": 25.75,
+      "y": 27.75,
+      "confidence": 0.3928344249725342,
+      "grid_idx_x": 101,
+      "grid_idx_y": 105,
+      "distance_to_robot": 9.796465140980878
+    },
+    {
+      "label": "vehicle",
+      "x": 69.25,
+      "y": 5.75,
+      "confidence": 0.3484588861465454,
+      "grid_idx_x": 188,
+      "grid_idx_y": 61,
+      "distance_to_robot": 51.3775596946531
+    },
+    {
+      "label": "vehicle",
+      "x": 70.75,
+      "y": 7.25,
+      "confidence": 0.34824565052986145,
+      "grid_idx_x": 191,
+      "grid_idx_y": 64,
+      "distance_to_robot": 52.43857699212727
+    },
+    {
+      "label": "vehicle",
+      "x": 63.25,
+      "y": 1.75,
+      "confidence": 0.29296866059303284,
+      "grid_idx_x": 176,
+      "grid_idx_y": 53,
+      "distance_to_robot": 47.03591309204332
+    },
+    {
+      "label": "vehicle",
+      "x": 66.25,
+      "y": 4.25,
+      "confidence": 0.28939616680145264,
+      "grid_idx_x": 182,
+      "grid_idx_y": 58,
+      "distance_to_robot": 48.9601569352848
+    }
+  ],
+  "active_cells": [
+    {
+      "grid_idx_x": 101,
+      "grid_idx_y": 105,
+      "world_x": 25.75,
+      "world_y": 27.75,
+      "confidence": 0.3928344249725342,
+      "class_id": 1,
+      "label": "church"
+    },
+    {
+      "grid_idx_x": 176,
+      "grid_idx_y": 53,
+      "world_x": 63.25,
+      "world_y": 1.75,
+      "confidence": 0.29296866059303284,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 182,
+      "grid_idx_y": 58,
+      "world_x": 66.25,
+      "world_y": 4.25,
+      "confidence": 0.28939616680145264,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 188,
+      "grid_idx_y": 61,
+      "world_x": 69.25,
+      "world_y": 5.75,
+      "confidence": 0.3484588861465454,
+      "class_id": 5,
+      "label": "vehicle"
+    },
+    {
+      "grid_idx_x": 191,
+      "grid_idx_y": 64,
+      "world_x": 70.75,
+      "world_y": 7.25,
+      "confidence": 0.34824565052986145,
+      "class_id": 5,
+      "label": "vehicle"
+    }
+  ],
+  "summary_text": "Robot is currently at x=19.86, y=19.92, yaw=1.57 rad. Map contains 5 active semantic cells/objects. Class distribution: 4 vehicle, 1 church. Most relevant nearby/high-confidence objects: church at (25.75, 27.75) conf=0.39 dist=9.80m; vehicle at (69.25, 5.75) conf=0.35 dist=51.38m; vehicle at (70.75, 7.25) conf=0.35 dist=52.44m; vehicle at (63.25, 1.75) conf=0.29 dist=47.04m; vehicle at (66.25, 4.25) conf=0.29 dist=48.96m."
+}

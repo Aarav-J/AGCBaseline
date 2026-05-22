@@ -59,6 +59,204 @@ _COORD_RE = re.compile(r'\((-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)')
 _POS_TAG  = re.compile(r'\[POSITION\]', re.IGNORECASE)
 _DONE_TAG = re.compile(r'\[MISSION COMPLETE\]', re.IGNORECASE)
 
+# Per-robot arrival radius (m) for the "go-to-target" gate.  Must match the
+# eval harness so reported MISSION COMPLETE corresponds to ground-truth arrival.
+ARRIVAL_RADIUS_M = {"uav": 10.0, "ugv": 5.0}
+
+
+def _extract_goal_keywords(goal: str) -> set[str]:
+    """Pull meaningful nouns out of the goal so we can match against SOG labels.
+
+    Drops short / common words; tolerates 'go to the church' → {'church'}.
+    Stays generic so the same logic works for 'find the trash can' etc.
+
+    A few salient targets are expanded with visual-synonym fallbacks so the
+    planner can lock onto a placeholder asset that the VLM may label more
+    generically (e.g. 'church' → also accept building / structure / tower).
+    Stays minimal so it does not generalise to inappropriate matches.
+    """
+    stop = {
+        "go", "to", "the", "a", "an", "and", "or", "of", "for", "near", "at",
+        "find", "look", "search", "locate", "approach", "investigate", "from",
+        "with", "into", "around", "any", "your", "you", "is", "are", "be",
+    }
+    base = {w.lower().strip(".,!?:;") for w in goal.split()
+            if len(w) > 2 and w.lower() not in stop}
+    expansions = {
+        "church":   {"building", "structure", "tower", "chapel", "cathedral"},
+        "house":    {"building", "structure"},
+        "building": {"structure", "tower"},
+    }
+    out = set(base)
+    for kw in list(base):
+        out |= expansions.get(kw, set())
+    return out
+
+
+def _best_goal_target_in_sog(sog, goal: str) -> "dict | None":
+    """Highest-confidence SOG object whose label matches a goal keyword.
+
+    Filters out entries the VLM has rejected — those are GDINO false positives
+    (or projection artifacts re-located by the VLM verifier).  None if no
+    survivors.
+    """
+    kws = _extract_goal_keywords(goal)
+    if not kws:
+        return None
+    best = None
+    for obj in sog.get_objects(conf_threshold=0.05):
+        label = str(obj.get("label", "")).lower()
+        if not any(kw in label or label in kw for kw in kws):
+            continue
+        if sog.vlm_status(obj["label"], obj["x"], obj["y"]) == "rejected":
+            continue
+        if best is None or obj["confidence"] > best["confidence"]:
+            best = obj
+    return best
+
+
+def _check_arrival_gate(ctx, require_partner: bool = True) -> "tuple[bool, str]":
+    """Return (allowed, message).
+
+    Conditions:
+      1. The agent is within the per-robot radius of SOME goal-matching SOG
+         entry (not just the highest-confidence one) — false-positive
+         clusters frequently outrank the real target on confidence, but the
+         agent might still physically be on a lower-conf true positive.
+      2. That target has been VERIFIED — i.e. the agent has itself produced a
+         goal-matching detection projected to within ~3m of the target during
+         a close-range perception tick.  This guards against converging on a
+         false-positive projection cluster.
+      3. (When require_partner=True) Partner's last known position is also
+         within their radius of the target. Eval declares success only when
+         both robots simul-arrive, so MISSION COMPLETE broadcast must wait
+         for partner. require_partner=False is used by the agent-loop
+         auto-stop check, which fires as soon as SELF is in range — the
+         agent then holds at the goal and pings partner to converge.
+    """
+    radius = ARRIVAL_RADIUS_M.get(ctx.sim_id, 10.0)
+    # Live pose: working_memory.current_pos lags real position between moves.
+    cx, cy, cz = ctx.memory.current_pos
+    try:
+        r = ctx.send({"cmd": "get_pose", "agent": ctx.sim_id})
+        if r.get("ok") and r.get("result"):
+            p = r["result"]["position"]
+            cx, cy, cz = float(p[0]), float(p[1]), float(p[2])
+            ctx.memory.update_position(cx, cy, cz)
+    except Exception:
+        pass
+    # Find the closest goal-matching non-rejected SOG entry. If that's within
+    # radius, treat it as the target. The "best" highest-conf entry is still
+    # used for messaging when nothing is in range.
+    goal_kws = _extract_goal_keywords(ctx.goal)
+    target = None
+    target_dist = float("inf")
+    for obj in ctx.sog.get_objects(conf_threshold=0.05):
+        label = str(obj.get("label", "")).lower()
+        if not any(kw in label or label in kw for kw in goal_kws):
+            continue
+        # VLM rejection — only blocks when agent is far from this entry.
+        rejected = ctx.sog.vlm_status(obj["label"], obj["x"], obj["y"]) == "rejected"
+        d = math.hypot(float(obj["x"]) - cx, float(obj["y"]) - cy)
+        if rejected and d > 3.0:
+            continue
+        if d < target_dist:
+            target_dist = d
+            target = obj
+    if target is None:
+        return False, (
+            f"[GATE] No SOG object matches the goal '{ctx.goal}'. Cannot declare "
+            "MISSION COMPLETE — keep searching."
+        )
+    dist = target_dist
+    if dist > radius:
+        return False, (
+            f"[GATE BLOCKED — distance] You are at ({cx:.1f},{cy:.1f}) — "
+            f"{dist:.1f}m from nearest '{target['label']}' target "
+            f"(@{target['x']:.1f},{target['y']:.1f}); need to be within "
+            f"{radius}m. Call direct_move({target['x']:.1f}, {target['y']:.1f})."
+        )
+    # VLM rejection already handled in target selection above: VLM-rejected
+    # entries are excluded UNLESS the agent is within close-range (3m), in
+    # which case the agent's grounded perception trumps a remote VLM verdict.
+    # Always require close-range self-verification (a "self" detection within
+    # 3m of the target).  VLM confirmation is a strong supporting signal but
+    # does not bypass physically-being-there — Claude can be fooled by sparse
+    # scenes, so we don't let it short-circuit grounded perception.
+    verified = any(
+        ctx.sog.is_verified(kw, float(target["x"]), float(target["y"]))
+        for kw in goal_kws
+    )
+    if not verified:
+        return False, (
+            f"[GATE BLOCKED — unverified] Within {radius}m of "
+            f"{target['label']}@({target['x']:.1f},{target['y']:.1f}) but no "
+            f"close-range detection has been made yet. Get to within 3m and "
+            f"call scan_area(mode='full') or gimbal_sweep() so the target is "
+            f"VERIFIED, then re-attempt MISSION COMPLETE."
+        )
+    # Partner-in-radius check (multi-robot coordination). Eval declares
+    # success only when BOTH robots are within their respective radii
+    # simultaneously, so an agent broadcasting MISSION COMPLETE solo would
+    # terminate the mission prematurely. Use partner_models trajectories —
+    # last known partner position is the freshest signal we have without
+    # asking the sim for ground truth (which agents must not do).
+    if not require_partner:
+        return True, (
+            f"[GATE OK — self only] At ({cx:.1f},{cy:.1f}), within {radius}m "
+            f"of {target['label']}@({target['x']:.1f},{target['y']:.1f}); "
+            f"target VERIFIED. (Partner check skipped — auto-stop hold mode.)"
+        )
+    partner_models = getattr(ctx, "partner_models", None) or {}
+    for pid, pm in partner_models.items():
+        recent = pm.get_recent_positions(1)
+        if not recent:
+            return False, (
+                f"[GATE BLOCKED — partner unknown] Verified at "
+                f"{target['label']}@({target['x']:.1f},{target['y']:.1f}) but "
+                f"no position telemetry yet for partner '{pid}'. Send a "
+                f"strategize() or broadcast() asking partner to share "
+                f"position; once they reply you can retry MISSION COMPLETE."
+            )
+        px, py, _ts = recent[-1]
+        p_radius = ARRIVAL_RADIUS_M.get("ugv" if pid == "tracker" else "uav", 10.0)
+        p_dist = math.hypot(float(target["x"]) - float(px),
+                            float(target["y"]) - float(py))
+        if p_dist > p_radius:
+            return False, (
+                f"[GATE BLOCKED — partner not in radius] Verified at "
+                f"{target['label']}@({target['x']:.1f},{target['y']:.1f}) and "
+                f"you're within {radius}m, but partner '{pid}' last seen at "
+                f"({px:.1f},{py:.1f}) — {p_dist:.1f}m from target (their "
+                f"radius={p_radius}m). Hold position and broadcast a CONVERGE "
+                f"message so {pid} comes; once they arrive, retry."
+            )
+    return True, (
+        f"[GATE OK] At ({cx:.1f},{cy:.1f}), within {radius}m of "
+        f"{target['label']}@({target['x']:.1f},{target['y']:.1f}); target VERIFIED. "
+        f"Partner also in range."
+    )
+
+
+def _eval_log(agent_id: str, kind: str, **fields) -> None:
+    """Append a JSONL row to <HCRA_EVAL_DIR>/comms.jsonl if eval mode is on.
+
+    Used by the eval harness to reconstruct the full conversation between
+    agents, the commander, and every tool call — orthogonal to the per-frame
+    perception dump.
+    """
+    eval_dir = os.environ.get("HCRA_EVAL_DIR", "")
+    if not eval_dir:
+        return
+    try:
+        os.makedirs(eval_dir, exist_ok=True)
+        row = {"t": time.time(), "agent": agent_id, "kind": kind}
+        row.update(fields)
+        with open(os.path.join(eval_dir, "comms.jsonl"), "a") as f:
+            f.write(json.dumps(row, default=str) + "\n")
+    except Exception:
+        pass
+
 # Matches the broadcast format:  label@(x,y) c=conf  or  label@(x,y) conf=conf
 # Label is one or more words (handles "trash can", "garbage bin", etc.)
 _DET_RE = re.compile(
@@ -162,8 +360,14 @@ class PerceptionLoop(threading.Thread):
         snap = r["result"]
         if snap.get("rgb") is None:
             return
-        rgb      = np.array(snap["rgb"],   dtype=np.uint8)
-        depth    = np.array(snap["depth"], dtype=np.float32) if snap.get("depth") is not None else None
+        rgb_raw = np.asarray(snap["rgb"], dtype=np.uint8)
+        # Early in sim startup the camera buffer may not be fully sized — skip.
+        if rgb_raw.ndim != 3 or rgb_raw.size == 0:
+            return
+        rgb      = rgb_raw
+        depth    = np.asarray(snap["depth"], dtype=np.float32) if snap.get("depth") is not None else None
+        if depth is not None and (depth.ndim != 2 or depth.size == 0):
+            depth = None
         cam_pos  = np.array(snap["cam_pos"])
         cam_quat = np.array(snap["cam_quat"])
         rp       = snap.get("robot_pos")
@@ -214,7 +418,56 @@ class PerceptionLoop(threading.Thread):
                     )
             except Exception:
                 pass
+
+        # ── Eval harness: per-frame artifact dump ────────────────────────────
+        eval_dir = os.environ.get("HCRA_EVAL_DIR", "")
+        if eval_dir:
+            try:
+                self._dump_frame_artifact(
+                    eval_dir, rgb, depth, cam_pos, cam_quat, robot_pos,
+                    cam_yaw, dets, ann_img,
+                )
+            except Exception as e:
+                print(f"[Perception/{self.agent_id}] eval dump error: {e}")
+
         self._frame_idx += 1
+
+    def _dump_frame_artifact(
+        self,
+        eval_dir: str,
+        rgb: np.ndarray,
+        depth: "np.ndarray | None",
+        cam_pos: np.ndarray,
+        cam_quat: np.ndarray,
+        robot_pos: tuple,
+        cam_yaw: float,
+        dets: list,
+        ann_img,
+    ) -> None:
+        """Write JSON + annotated JPG for this frame into the eval temp dir."""
+        frame_dir = os.path.join(eval_dir, self.agent_id, "frames")
+        os.makedirs(frame_dir, exist_ok=True)
+        idx = self._frame_idx
+        ann_img.save(os.path.join(frame_dir, f"frame_{idx:05d}.jpg"), quality=80)
+        raw = list(getattr(self._proc, "last_raw", []) or [])
+        payload = {
+            "frame_idx":   idx,
+            "t":           time.time(),
+            "agent_id":    self.agent_id,
+            "robot_pos":   [float(robot_pos[0]), float(robot_pos[1])],
+            "cam_pos":     [float(v) for v in cam_pos.tolist()],
+            "cam_quat":    [float(v) for v in cam_quat.tolist()],
+            "cam_yaw_rad": float(cam_yaw),
+            "depth_valid": depth is not None,
+            "raw_detections": raw,
+            "projected_detections": [
+                {"x": float(d[0]), "y": float(d[1]),
+                 "label": str(d[2]), "confidence": float(d[3])}
+                for d in dets
+            ],
+        }
+        with open(os.path.join(frame_dir, f"frame_{idx:05d}.json"), "w") as f:
+            json.dump(payload, f)
 
 
 # ── ZMQ sim client ────────────────────────────────────────────────────────────
@@ -490,9 +743,15 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
             src  = f" [from {obj.get('source','?')}]" if obj.get("source","self") != "self" else ""
             is_goal = any(w in obj["label"].lower() for w in goal_words)
             flag = "⚠ GOAL MATCH → report_finding() required  " if (is_goal and obj["confidence"] >= 0.3) else ""
+            vlm  = ctx.sog.vlm_status(obj["label"], obj["x"], obj["y"])
+            vlm_tag = ""
+            if vlm == "confirmed":
+                vlm_tag = "  [VLM✓]"
+            elif vlm == "rejected":
+                vlm_tag = "  [VLM✗]"
             lines.append(
                 f"  {flag}{obj['label']:12s} ({obj['x']:7.1f},{obj['y']:7.1f})"
-                f"  conf={obj['confidence']:.2f}  dist={dist:.0f}m{src}"
+                f"  conf={obj['confidence']:.2f}  dist={dist:.0f}m{src}{vlm_tag}"
             )
         return "\n".join(lines)
 
@@ -589,6 +848,13 @@ def build_tools(ctx: ToolContext) -> tuple[list[dict], dict]:
     def broadcast(message: str) -> str:
         # MISSION COMPLETE always goes through unfiltered
         is_done = "MISSION COMPLETE" in message.upper()
+
+        # Arrival gate: don't let an agent declare DONE from across the map.
+        if is_done:
+            allowed, gate_msg = _check_arrival_gate(ctx)
+            if not allowed:
+                # Reject. Return an instructive error; do NOT send the done signal.
+                return gate_msg
 
         actual_message = message
         action         = "full"
@@ -1026,6 +1292,34 @@ async def run_agent(
     )
     perc.start()
 
+    # VLM second-opinion verifier — runs every 30s, ~60s total per cycle
+    # (simulates an on-device Jetson AGX Orin VLM inference). Spawned if EITHER
+    # ANTHROPIC_API_KEY or OPENAI_API_KEY is set. Override the VLM model with
+    # HCRA_VLM_MODEL=gpt-4o (or claude-sonnet-4-6).
+    vlm: "VlmVerifier | None" = None
+    has_anthropic = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    has_openai    = bool(os.environ.get("OPENAI_API_KEY"))
+    if has_anthropic or has_openai:
+        vlm_model = os.environ.get("HCRA_VLM_MODEL", "").strip()
+        if not vlm_model:
+            vlm_model = "claude-sonnet-4-6" if has_anthropic else "gpt-4o"
+        from mission.vlm_verifier import VlmVerifier
+        vlm_log = None
+        eval_dir = os.environ.get("HCRA_EVAL_DIR", "")
+        if eval_dir:
+            vlm_log = os.path.join(eval_dir, f"{sim_id}", "vlm.jsonl")
+        vlm = VlmVerifier(
+            agent_id=agent_id, sim_id=sim_id, goal=goal,
+            sog=sog, send_cmd=send_cmd,
+            model=vlm_model,
+            eval_log_path=vlm_log,
+        )
+        vlm.start()
+        print(f"[{agent_id.upper()}] VLM verifier enabled (model={vlm_model}).")
+    else:
+        print(f"[{agent_id.upper()}] No ANTHROPIC_API_KEY or OPENAI_API_KEY "
+              f"— VLM verifier disabled.")
+
     event_log  = SemanticEventLog(agent_id)
     memory     = WorkingMemory(
         agent_id=agent_id, partner_ids=partner_ids,
@@ -1067,6 +1361,25 @@ async def run_agent(
             break
         time.sleep(1.0)
 
+    # ── Initial 360° sweep ────────────────────────────────────────────────────
+    # Spot's body lands at a non-deterministic yaw and the UAV camera is fixed
+    # forward at spawn — so the first single-frame scan often misses anything
+    # not in the default heading. Sweep 8 headings before the LLM loop so a
+    # close-range target (e.g. a ~12m-away church from the spawn cluster) gets
+    # into the SOG immediately and informs the agent's first strategy choice.
+    sweep_cmd = "set_uav_look_heading" if sim_id == "uav" else "set_ugv_heading"
+    print(f"[{agent_id.upper()}] Initial 360° sweep…")
+    for heading in (0, 45, 90, 135, 180, 225, 270, 315):
+        try:
+            send_cmd({"cmd": sweep_cmd, "heading_deg": float(heading)})
+        except Exception:
+            pass
+        time.sleep(poll_interval + 0.3)
+    try:
+        send_cmd({"cmd": sweep_cmd, "heading_deg": 0.0})
+    except Exception:
+        pass
+
     try:
         resp = send_cmd({"cmd": "get_camera_frame", "agent": sim_id})
         if resp.get("ok") and resp.get("result"):
@@ -1085,6 +1398,8 @@ async def run_agent(
     caps_desc = f"step size ~{assigned_zone[:30]}"  # crude fallback
 
     def build_system() -> str:
+        uav_radius = ARRIVAL_RADIUS_M["uav"]
+        ugv_radius = ARRIVAL_RADIUS_M["ugv"]
         aerial_guidance = ""
         if sim_id == "uav":
             aerial_guidance = """
@@ -1107,6 +1422,10 @@ RULES:
 TARGET DETECTION — act on what you see:
 - scan_area() marks objects with ⚠ GOAL MATCH when they match the goal and conf≥0.3.
   Whenever you see ⚠ GOAL MATCH: call report_finding() immediately — do NOT skip it.
+- scan_area() also marks SOG entries with [VLM✓] (confirmed) or [VLM✗] (rejected)
+  by a slower, more discriminating vision verifier (~60s per cycle).  Strongly
+  prefer [VLM✓] candidates and IGNORE [VLM✗] candidates — they are GDINO false
+  positives.  Absence of a tag just means the VLM hasn't checked yet.
 - Also call report_finding() for any detection with conf≥0.7 regardless of label.
 - Once report_finding() triggers APPROACH phase, navigate directly to the target and verify.
   Only resume coverage after resolve_event(resolution="negative") if you arrive and find nothing.
@@ -1121,19 +1440,54 @@ COMMUNICATION — broadcast() after every sweep:
 - Do NOT repeat the same broadcast twice. Keep messages short (one line).
 
 STRATEGY — coordinate with {partner_names}:
-- Call strategize() to propose role splits, ask questions, share reasoning, or reply to a partner's strategy.
+- Call strategize() to propose role splits, ask questions, share reasoning, or reply when a partner asks one.
 - When coverage_waypoint() or get_next_frontier() returns [STRATEGIZE NOW]: your NEXT tool call MUST be strategize() with a coverage + findings summary before moving.
-- When you see ⚡ STRATEGY in the injected context: your NEXT tool call MUST be strategize() with a direct reply.
-- After any report_finding(): immediately strategize() to tell your partner what you found and your plan.
+- When you see ⚡ STRATEGY in the injected context: read it, then act.  Reply with strategize() ONLY if (a) the peer asked you a direct question, OR (b) you have a substantive new finding/plan change to share.  Otherwise advance the mission with coverage_waypoint() / direct_move() / gimbal_sweep().
+- After any report_finding(): immediately strategize() once to tell your partner what you found and your plan, then resume navigation toward it.
+- Hard cap: 2 strategy exchanges per topic.  Acknowledging the same zone split repeatedly wastes turns — get moving.
 - Keep strategy messages 2-3 sentences. Mention: what you see, where you are, what you want partner to do.
 
 SEARCH COORDINATION:
 - Use coverage_waypoint() and get_next_frontier() — both avoid areas your partner has covered.
-- If your partner just broadcast a sighting, navigate toward it to verify/assist.
+- If your partner broadcasts a goal-matching detection (church/building/structure/tower)
+  at conf ≥ 0.5, your NEXT movement should be direct_move() toward those coordinates
+  — both robots converging on a confirmed target is how we close out the mission.
+  At conf < 0.5 the broadcast is likely noise: keep your current plan and let the
+  reporting agent verify it first.
 
 LOGGING:
 - Use log_event() for landmarks and anomalies; query_events() to recall.
-- MISSION COMPLETE: only when the person is physically confirmed. Broadcast '[MISSION COMPLETE] <summary>'.
+
+GOAL ARRIVAL (HARD RULE):
+- "MISSION COMPLETE" requires PHYSICAL arrival at the goal target.
+  • UAV must be within {uav_radius}m of the target (horizontal distance).
+  • UGV must be within {ugv_radius}m of the target.
+- The target must also be VERIFIED — you must have made a close-range
+  detection of it.  A target counts as verified once a perception tick
+  produces a goal-matching projection within ~3m of the target's coordinates.
+  Concretely: get to within 3m of the candidate and call scan_area() or
+  gimbal_sweep() so the close-range frame is processed.
+- Workflow when you find the goal object:
+  1. report_finding() to log it (this triggers APPROACH phase).
+  2. direct_move() toward the target's (x,y) — repeat until you arrive.
+  3. Once within 3m, scan_area() or gimbal_sweep() to verify (close-range
+     detection projects very near you → bucket is marked VERIFIED).
+  4. Only then broadcast('[MISSION COMPLETE] ...').
+- Broadcasting DONE without arrival or without verification is blocked by the
+  arrival gate; the rejection message tells you which condition failed.
+
+PRIORITY OVERRIDE (CRITICAL):
+  If a goal-matching SOG entry is within your arrival radius AND verified
+  (close-range): HOLD POSITION. Your NEXT tool call must be either
+  broadcast('[MISSION COMPLETE] ...') if your partner is also at the goal,
+  OR broadcast('[CONVERGE] target at (x,y), come here') to summon them. Do
+  NOT call coverage_waypoint, get_next_frontier, direct_move, scan_area, or
+  gimbal_sweep until partner has arrived. The arrival gate blocks MISSION
+  COMPLETE until your partner is also within their radius — so a solo
+  declaration is rejected, forcing convergence.
+  The system will auto-hold you and ping your partner if you fail to. A
+  common failure mode has been agents driving away from the goal on a
+  coverage waypoint right after passing through it; DO NOT do that.
 
 SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
 {aerial_guidance}
@@ -1157,6 +1511,7 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
     # ── Agent loop ────────────────────────────────────────────────────────────
     print(f"[{agent_id.upper()}] Agent loop started. Goal: {goal}")
     turn = 0
+    _auto_stop_announced = False
 
     while turn < max_turns:
         ctx.maybe_save_sog()
@@ -1180,12 +1535,14 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
                     "content": f"[COMMANDER]: {cmd_msg}",
                 })
                 print(f"[{agent_id.upper()}] ← [COMMANDER]: {cmd_msg}")
+                _eval_log(agent_id, "commander_in", turn=turn, msg=cmd_msg)
 
         # Inject peer messages + auto-parse
         for pm in peer_comm.poll_peers():
             from_id  = pm.get("from", "peer")
             msg_text = pm.get("msg", "")
             print(f"[{agent_id.upper()}] ← [{from_id.upper()}]: {msg_text}")
+            _eval_log(agent_id, "peer_in", turn=turn, frm=from_id, msg=msg_text)
 
             # Detect strategy messages: log them and flag as high-priority
             is_strategy = "[STRATEGY" in msg_text.upper()
@@ -1216,6 +1573,12 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
                         f"[auto] {from_id} position → ({item['x']:.1f},{item['y']:.1f}), frontier updated"
                     )
                 elif item["type"] == "detection":
+                    # Skip malformed detections where the parser couldn't
+                    # extract a label (e.g. "structure at (X,Y)" without the
+                    # canonical "@" prefix).  Without a label downstream calls
+                    # like event_log.log crash on .lower().
+                    if not item.get("label"):
+                        continue
                     sog.inject_peer_detection(
                         item["label"], item["x"], item["y"],
                         item["confidence"], source_agent=from_id,
@@ -1239,6 +1602,23 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
                         f"({item['x']:.1f},{item['y']:.1f}) conf={item['confidence']:.2f} "
                         "logged to SOG+header"
                     )
+                    # If the peer-reported label matches the mission goal AND
+                    # is reasonably confident, surface an urgent directive.
+                    # Below ~0.5 the peer's detection is too noisy to abandon
+                    # coverage for — chasing low-conf broadcasts caused both
+                    # agents to converge on a false-positive cluster.
+                    goal_kws = _extract_goal_keywords(goal)
+                    lbl_lower = str(item["label"]).lower()
+                    if (any(kw in lbl_lower or lbl_lower in kw for kw in goal_kws)
+                            and float(item.get("confidence", 0.0)) >= 0.5):
+                        auto_notes.append(
+                            f"⚠ GOAL-MATCH from peer {from_id.upper()}: "
+                            f"{item['label']}@({item['x']:.1f},{item['y']:.1f}) "
+                            f"conf={item['confidence']:.2f}. "
+                            f"Your NEXT tool call MUST be direct_move(target_x="
+                            f"{item['x']:.1f}, target_y={item['y']:.1f}). "
+                            "Abandon current coverage and converge."
+                        )
                 elif item["type"] == "done":
                     print(f"[{agent_id.upper()}] Peer {from_id} signalled MISSION COMPLETE.")
                     memory.transition(MissionPhase.COMPLETE)
@@ -1247,7 +1627,9 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
             if is_strategy:
                 content = (
                     f"⚡ STRATEGY from {from_id.upper()}: {msg_text}\n"
-                    f"[Strategy logged. Your NEXT tool call MUST be strategize() with a direct reply.]"
+                    f"[Strategy logged. Reply with strategize() only if the message "
+                    f"asked you a question or you have a new finding to share — "
+                    f"otherwise advance the mission with a movement / sweep tool.]"
                 )
             else:
                 content = f"[PEER MESSAGE from {from_id.upper()}]: {msg_text}"
@@ -1263,6 +1645,41 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
 
         if memory.mission_phase == MissionPhase.COMPLETE:
             break
+
+        # Auto-stop: if SELF is within radius + verified at the goal, hold
+        # here and ping the partner to converge. Do NOT broadcast "MISSION
+        # COMPLETE" — that would trigger the global done-signal and terminate
+        # the mission while the other robot is still en-route. The eval
+        # harness declares success when BOTH robots are within their
+        # respective radii simultaneously for the sustain window; this
+        # auto-stop just makes sure we stay parked until that happens.
+        # Note: require_partner=False so this fires on self-only conditions;
+        # the LLM's broadcast() goes through the full gate (incl. partner).
+        gate_ok, _gate_msg = _check_arrival_gate(ctx, require_partner=False)
+        if gate_ok:
+            target = _best_goal_target_in_sog(ctx.sog, ctx.goal)
+            if not _auto_stop_announced and target is not None:
+                converge_msg = (
+                    f"[CONVERGE] {agent_id.upper()} has arrived at verified "
+                    f"{target['label']}@({float(target['x']):.1f},"
+                    f"{float(target['y']):.1f}). Holding position. Partner: "
+                    f"converge to ({float(target['x']):.1f},"
+                    f"{float(target['y']):.1f}) to complete mission."
+                )
+                print(f"[{agent_id.upper()}] AUTO-STOP: holding at goal — {converge_msg}")
+                try:
+                    peer_comm.broadcast(converge_msg)
+                except Exception as e:
+                    print(f"[{agent_id.upper()}] auto-stop broadcast error: {e}")
+                _eval_log(agent_id, "auto_stop", turn=turn,
+                          target_label=target.get("label"),
+                          target_x=float(target["x"]),
+                          target_y=float(target["y"]))
+                _auto_stop_announced = True
+            # Skip LLM turn; hold position. Continue to process peer messages
+            # next iteration. Background perception thread keeps SOG fresh.
+            await asyncio.sleep(1.0)
+            continue
 
         # Build context with fresh system header.
         # Trim the front of the buffer so it never starts with a 'tool' message —
@@ -1299,6 +1716,8 @@ SCALE: 400-600m environment. Steps: aerial 60-100m, ground 30-50m.
 
     # ── Cleanup ───────────────────────────────────────────────────────────────
     perc.stop()
+    if vlm is not None:
+        vlm.stop()
     peer_comm.stop()
     try:
         sog.save_debug(output_dir)
@@ -1340,12 +1759,14 @@ async def _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn):
     if not msg.tool_calls:
         text = msg.content or ""
         print(f"[{agent_id.upper()}][{turn}] TEXT: {text}")
+        _eval_log(agent_id, "assistant_text", turn=turn, text=text)
         return {"role":"assistant","content":text}, [], "MISSION COMPLETE" in text, text
 
     tc        = msg.tool_calls[0]
     tool_name = tc.function.name
     tool_args = json.loads(tc.function.arguments)
     print(f"[{agent_id.upper()}][{turn}] → {tool_name}({_fmt(tool_args)})")
+    _eval_log(agent_id, "tool_call", turn=turn, tool=tool_name, args=tool_args)
 
     fn     = tool_dispatch.get(tool_name)
     result = fn(tool_args) if fn else f"[ERROR] Unknown tool: {tool_name}"
@@ -1355,6 +1776,7 @@ async def _openai_turn(model, messages, tools, tool_dispatch, agent_id, turn):
         result = f"[ERROR] {tool_name}: {e}"
 
     print(f"[{agent_id.upper()}][{turn}] ← {str(result)}")
+    _eval_log(agent_id, "tool_result", turn=turn, tool=tool_name, result=str(result))
 
     ast_msg = {
         "role": "assistant", "content": msg.content or "",
@@ -1405,16 +1827,19 @@ async def _anthropic_turn(model, messages, tools, tool_dispatch, agent_id, turn)
 
     if tool_block is None:
         print(f"[{agent_id.upper()}][{turn}] TEXT: {text_block}")
+        _eval_log(agent_id, "assistant_text", turn=turn, text=text_block)
         return {"role":"assistant","content":text_block}, [], "MISSION COMPLETE" in text_block, text_block
 
     tool_name = tool_block.name
     tool_args = tool_block.input
     tc_id     = tool_block.id
     print(f"[{agent_id.upper()}][{turn}] → {tool_name}({_fmt(tool_args)})")
+    _eval_log(agent_id, "tool_call", turn=turn, tool=tool_name, args=tool_args)
 
     fn     = tool_dispatch.get(tool_name)
     result = fn(tool_args) if fn else f"[ERROR] Unknown tool: {tool_name}"
     print(f"[{agent_id.upper()}][{turn}] ← {str(result)}")
+    _eval_log(agent_id, "tool_result", turn=turn, tool=tool_name, result=str(result))
 
     ast_msg = {
         "role":"assistant","content":text_block or "",
