@@ -1,0 +1,7 @@
+{
+  "origin": [0, 0],
+  "objects": [],
+  "regions": [{"name": "ground_1", "coords": [0.0, 2.0]}],
+  "object_connections": [],
+  "region_connections": []
+}

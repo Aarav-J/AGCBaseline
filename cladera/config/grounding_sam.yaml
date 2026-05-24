@@ -1,0 +1,7 @@
+default_text: "road . building . structure . church ."
+# Override via env HCRA_MODELS or edit paths below.
+sam2_checkpoint: ""
+sam2_model_config: ""
+grounding_dino_model_id: "IDEA-Research/grounding-dino-base"
+box_threshold: 0.2
+text_threshold: 0.2

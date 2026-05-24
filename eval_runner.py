@@ -11,7 +11,7 @@ Usage:
   python3 eval_runner.py --goal "Go to the church" --model openai
   python3 eval_runner.py --keep                       # keep temp dir after run
   python3 eval_runner.py --label algorithm_v2         # name this run
-  python3 eval_runner.py --no-headless                # show sim window
+  python3 eval_runner.py --stack cladera --goal "Go to the church"
 """
 
 import argparse
@@ -25,6 +25,8 @@ import tempfile
 import time
 
 import zmq
+
+_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def _load_dotenv(path: str) -> None:
@@ -86,9 +88,11 @@ def _kill_stragglers(grace_s: float = 0.5) -> None:
     cleanup is sometimes incomplete, so we also pattern-match by command line.
     """
     patterns = [
-        "/home/mihir/Data/hcra/sim.py",
-        "/home/mihir/Data/hcra/mission_main.py",
-        "/home/mihir/Data/hcra/mission_agent.py",
+        os.path.join(_REPO_ROOT, "sim.py"),
+        os.path.join(_REPO_ROOT, "mission_main.py"),
+        os.path.join(_REPO_ROOT, "mission_agent.py"),
+        os.path.join(_REPO_ROOT, "cladera", "cladera_main.py"),
+        os.path.join(_REPO_ROOT, "cladera", "spine_runner.py"),
     ]
     killed_any = False
     for pat in patterns:
@@ -277,6 +281,14 @@ def summarize_vlm(eval_dir: str, agent_id: str) -> dict:
     return out
 
 
+def _count_graph_bus_events(eval_dir: str) -> int:
+    path = os.path.join(eval_dir, "graph_bus.jsonl")
+    if not os.path.isfile(path):
+        return 0
+    with open(path) as f:
+        return sum(1 for line in f if line.strip())
+
+
 def write_report(eval_dir: str, result: dict) -> None:
     rows = _read_comms(eval_dir)
     uav_frames = _read_frames(eval_dir, "uav")
@@ -303,13 +315,20 @@ def write_report(eval_dir: str, result: dict) -> None:
     # Save summary.json
     summary = {
         "label":          result.get("label"),
+        "stack":          result.get("stack", "hcra"),
         "success":        result["success"],
+        "primary_success": result.get("primary_success", result["success"]),
+        "secondary_success": result.get("secondary_success", False),
+        "spine_answer":   result.get("spine_answer", False),
         "reason":         result["reason"],
         "elapsed_s":      result["elapsed_s"],
         "gt_church":      [cx, cy],
         "arrival_radius": ARRIVAL_RADIUS,
         "closest":        result["closest"],
         "final_pos":      result["final_pos"],
+        "ugv_closest_m":  result["closest"].get("ugv"),
+        "uav_closest_m":  result["closest"].get("uav"),
+        "graph_sync_events": _count_graph_bus_events(eval_dir),
         "n_uav_frames":   len(uav_frames),
         "n_ugv_frames":   len(ugv_frames),
         "n_strategize":   n_strategize,
@@ -333,7 +352,11 @@ def write_report(eval_dir: str, result: dict) -> None:
     push("")
     push(f"- **Goal:** {result.get('goal')}")
     push(f"- **Model:** {result.get('model')}")
+    push(f"- **Stack:** {result.get('stack', 'hcra')}")
     push(f"- **Outcome:** {'SUCCESS' if result['success'] else 'FAILURE'} ({result['reason']})")
+    if result.get("stack") == "cladera":
+        push(f"- **Primary (UGV+SPINE):** {result.get('primary_success', False)}")
+        push(f"- **Secondary (simultaneous):** {result.get('secondary_success', False)}")
     push(f"- **Elapsed:** {result['elapsed_s']:.1f}s")
     push(f"- **Church GT:** ({cx:.2f}, {cy:.2f})")
     push("")
@@ -405,6 +428,7 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
     closest = {"uav": float("inf"), "ugv": float("inf")}
     final_pos = {"uav": [0.0, 0.0], "ugv": [0.0, 0.0]}
     trace: list = []
+    is_cladera = getattr(args, "stack", "hcra") == "cladera"
 
     # Require both robots within radius SIMULTANEOUSLY in the SAME snapshot,
     # sustained for at least SIMUL_HOLD_S so a fly-through doesn't count.
@@ -414,17 +438,16 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
     deadline = time.time() + args.time_budget
     start    = time.time()
     success  = False
+    primary_success = False
+    secondary_success = False
+    spine_answer = False
     reason   = ""
     gt_objs  = {}
 
     while time.time() < deadline:
         if mission_proc.poll() is not None:
             rc = mission_proc.returncode
-            # A clean exit (rc=0) means the mission self-terminated via a
-            # broadcast '[MISSION COMPLETE]' done-signal.  Our broadcast() arrival
-            # gate only allows that when the broadcasting agent is within the
-            # per-robot radius of a goal-matching SOG object.  Accept as success
-            # iff both robots are also within radius at the moment of exit.
+            spine_answer = rc == 0
             if rc == 0 and gt_objs:
                 fr = _send_recv(ctx, args.sim_host, args.sim_port,
                                 {"cmd": "get_ground_truth"}, rcv_ms=3000)
@@ -442,12 +465,24 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
                     closest["ugv"] = min(closest["ugv"], d_ugv)
                     if (d_uav <= ARRIVAL_RADIUS["uav"]
                             and d_ugv <= ARRIVAL_RADIUS["ugv"]):
+                        secondary_success = True
+                        if is_cladera:
+                            reason = (f"secondary: both within radius "
+                                      f"(uav={d_uav:.2f}m, ugv={d_ugv:.2f}m)")
+                        else:
+                            success = True
+                            reason  = ("mission self-declared MISSION COMPLETE with "
+                                       f"both robots within radius (uav={d_uav:.2f}m, "
+                                       f"ugv={d_ugv:.2f}m)")
+                            break
+                    if is_cladera and spine_answer and d_ugv <= ARRIVAL_RADIUS["ugv"]:
+                        primary_success = True
                         success = True
-                        reason  = ("mission self-declared MISSION COMPLETE with "
-                                   f"both robots within radius (uav={d_uav:.2f}m, "
-                                   f"ugv={d_ugv:.2f}m)")
+                        reason = (f"SPINE answer with UGV within radius "
+                                  f"(ugv={d_ugv:.2f}m)")
                         break
-            reason = f"mission process exited (rc={rc})"
+            if not success:
+                reason = f"mission process exited (rc={rc})"
             break
         r = _send_recv(ctx, args.sim_host, args.sim_port, {"cmd": "get_ground_truth"}, rcv_ms=4000)
         if not (r and r.get("ok") and r.get("result")):
@@ -477,10 +512,17 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
                 simul_first = time.time()
                 print(f"[eval] both within radius at t={snap['t']:.1f}s — holding…")
             elif time.time() - simul_first >= SIMUL_HOLD_S:
-                success = True
-                reason  = (f"both robots within radius for ≥{SIMUL_HOLD_S}s "
-                           f"(uav={snap['uav_dist']:.2f}m, ugv={snap['ugv_dist']:.2f}m)")
-                break
+                secondary_success = True
+                if is_cladera:
+                    if not success:
+                        reason = (f"secondary hold met (uav={snap['uav_dist']:.2f}m, "
+                                  f"ugv={snap['ugv_dist']:.2f}m); "
+                                  "primary requires SPINE answer")
+                else:
+                    success = True
+                    reason  = (f"both robots within radius for ≥{SIMUL_HOLD_S}s "
+                               f"(uav={snap['uav_dist']:.2f}m, ugv={snap['ugv_dist']:.2f}m)")
+                    break
         else:
             if simul_first is not None:
                 print(f"[eval] one robot drifted out of radius at t={snap['t']:.1f}s")
@@ -496,12 +538,16 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
 
     return {
         "success":   success,
+        "primary_success": primary_success,
+        "secondary_success": secondary_success,
+        "spine_answer": spine_answer,
         "reason":    reason,
         "elapsed_s": time.time() - start,
         "closest":   closest,
         "final_pos": final_pos,
         "trace_n":   len(trace),
         "gt":        gt_objs,
+        "stack":     getattr(args, "stack", "hcra"),
     }
 
 
@@ -509,6 +555,8 @@ def monitor_loop(ctx, args, mission_proc, eval_dir):
 
 def main() -> int:
     p = argparse.ArgumentParser(description="HCRA closed-loop evaluation")
+    p.add_argument("--stack", choices=("hcra", "cladera"), default="hcra",
+                   help="Mission stack: hcra (default) or cladera baseline")
     p.add_argument("--goal",  default="Go to the church")
     p.add_argument("--model", default="claude")
     p.add_argument("--time-budget", type=int, default=DEFAULT_TIME_BUDGET_S,
@@ -516,15 +564,24 @@ def main() -> int:
     p.add_argument("--sim-host", default="localhost")
     p.add_argument("--sim-port", type=int, default=5556)
     p.add_argument("--isaacsim-python",
-                   default="/home/mihir/Data/isaacsim/_build/linux-aarch64/release/python.sh")
+                   default=os.environ.get(
+                       "ISAACSIM_PYTHON",
+                       "/home/mihir/Data/isaacsim/_build/linux-aarch64/release/python.sh",
+                   ))
     p.add_argument("--isaacsim-cwd",
-                   default="/home/mihir/Data/isaacsim/_build/linux-aarch64/release")
+                   default=os.environ.get(
+                       "ISAACSIM_CWD",
+                       "/home/mihir/Data/isaacsim/_build/linux-aarch64/release",
+                   ))
     p.add_argument("--mission-python",
-                   default="/home/mihir/Data/hcra/.venv/bin/python",
-                   help="Python interpreter for mission_main + agent subprocesses "
-                        "(needs torch/transformers/openai).")
-    p.add_argument("--sim-script",     default="/home/mihir/Data/hcra/sim.py")
-    p.add_argument("--mission-script", default="/home/mihir/Data/hcra/mission_main.py")
+                   default=os.environ.get(
+                       "HCRA_PYTHON",
+                       sys.executable,
+                   ),
+                   help="Python interpreter for mission / cladera subprocesses.")
+    p.add_argument("--sim-script", default=os.path.join(_REPO_ROOT, "sim.py"))
+    p.add_argument("--mission-script", default=os.path.join(_REPO_ROOT, "mission_main.py"))
+    p.add_argument("--cladera-script", default=os.path.join(_REPO_ROOT, "cladera", "cladera_main.py"))
     p.add_argument("--no-headless", action="store_true",
                    help="Show the Isaac Sim window (default headless).")
     p.add_argument("--keep", action="store_true",
@@ -555,7 +612,9 @@ def main() -> int:
 
     ctx = zmq.Context()
     sim_proc, mission_proc = None, None
-    result = {"success": False, "reason": "did not start", "elapsed_s": 0.0,
+    result = {"success": False, "primary_success": False, "secondary_success": False,
+              "spine_answer": False, "stack": args.stack,
+              "reason": "did not start", "elapsed_s": 0.0,
               "closest": {"uav": float("inf"), "ugv": float("inf")},
               "final_pos": {"uav": [0,0], "ugv": [0,0]}, "gt": {},
               "label": args.label, "goal": args.goal, "model": args.model}
@@ -586,19 +645,29 @@ def main() -> int:
         time.sleep(5.0)
 
         mission_log = open(os.path.join(eval_dir, "mission.log"), "w")
-        mission_cmd = [
-            args.mission_python, args.mission_script,
-            "--goal",         args.goal,
-            "--model",        args.model,
-            "--sim-host",     args.sim_host,
-            "--sim-port",     str(args.sim_port),
-            "--output-dir",   os.path.join(eval_dir, "mission_output"),
-            "--sog-interval", str(args.sog_interval),
-        ]
+        if args.stack == "cladera":
+            mission_cmd = [
+                args.mission_python, args.cladera_script,
+                "--goal",         args.goal,
+                "--sim-host",     args.sim_host,
+                "--sim-port",     str(args.sim_port),
+                "--output-dir",   eval_dir,
+                "--time-budget",  str(args.time_budget),
+            ]
+        else:
+            mission_cmd = [
+                args.mission_python, args.mission_script,
+                "--goal",         args.goal,
+                "--model",        args.model,
+                "--sim-host",     args.sim_host,
+                "--sim-port",     str(args.sim_port),
+                "--output-dir",   os.path.join(eval_dir, "mission_output"),
+                "--sog-interval", str(args.sog_interval),
+            ]
         print(f"[eval] mission cmd: {' '.join(mission_cmd)}")
         mission_proc = subprocess.Popen(
             mission_cmd, env=env, stdout=mission_log, stderr=subprocess.STDOUT,
-            cwd="/home/mihir/Data/hcra", start_new_session=True,
+            cwd=_REPO_ROOT, start_new_session=True,
         )
 
         # Stash some metadata before the monitor loop hijacks the trace.

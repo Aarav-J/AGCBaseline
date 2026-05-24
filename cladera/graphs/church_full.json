@@ -1,0 +1,18 @@
+{
+  "origin": [0, 0],
+  "objects": [
+    {"name": "structure_0", "coords": [10.0, 10.0]}
+  ],
+  "regions": [
+    {"name": "ground_1", "coords": [0.0, 2.0]},
+    {"name": "ground_2", "coords": [5.0, 6.0]},
+    {"name": "ground_3", "coords": [10.0, 10.0]}
+  ],
+  "object_connections": [
+    ["structure_0", "ground_3"]
+  ],
+  "region_connections": [
+    ["ground_1", "ground_2"],
+    ["ground_2", "ground_3"]
+  ]
+}
